@@ -62,6 +62,7 @@ export class AudioEngine {
   }
 
   /** 必须在用户手势里调用，解锁音频上下文 */
+  /** 必须在用户手势里同步调用，解锁音频上下文（iOS 要求发生在点击/触摸回调内） */
   unlock(): boolean {
     try {
       if (!this.ctx) {
@@ -69,17 +70,57 @@ export class AudioEngine {
           window.AudioContext ||
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
         if (!Ctor) {
-          this.unavailableReason = '此浏览器不支援 Web Audio'
+          this.unavailableReason = '此浏览器不支持 Web Audio'
           return false
         }
         this.ctx = new Ctor()
+        this.ctx.addEventListener('statechange', () => {
+          if (this.ctx && this.ctx.state === 'running' && !this.preloaded) void this.preload()
+        })
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      if (this.ctx.state !== 'running') void this.ctx.resume()
       if (!this.preloaded) void this.preload()
       return true
     } catch {
       this.unavailableReason = '音频初始化失败'
       return false
+    }
+  }
+
+  /** 确保上下文在运行：iOS 切后台/来电/静音后 state 会变成 suspended 或 interrupted */
+  private async ensureRunning(timeoutMs = 400): Promise<boolean> {
+    const ctx = this.ctx
+    if (!ctx) return false
+    if (ctx.state === 'running') return true
+    try {
+      await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, timeoutMs))])
+    } catch {
+      /* 忽略 */
+    }
+    return (ctx.state as AudioContextState) === 'running'
+  }
+
+  /** 诊断信息（设置页展示，便于手机端排查） */
+  diagnostics(): {
+    ctxState: string
+    sampleRate: number
+    currentTime: number
+    manifestOk: boolean
+    decoded: number
+    voice: string
+    queue: number
+    playing: string | null
+  } {
+    const ctx = this.ctx
+    return {
+      ctxState: ctx ? ctx.state : 'none',
+      sampleRate: ctx ? ctx.sampleRate : 0,
+      currentTime: ctx ? Math.round(ctx.currentTime * 10) / 10 : 0,
+      manifestOk: this.ready,
+      decoded: this.buffers.size,
+      voice: this.voice,
+      queue: this.queue.length,
+      playing: this.playing ? this.playing.item.text : null
     }
   }
 
@@ -112,10 +153,36 @@ export class AudioEngine {
   async preload(): Promise<void> {
     if (this.preloaded || !this.ctx) return
     this.preloaded = true
-    const keys = this.manifest[this.voice] || []
-    for (const key of keys) {
-      await this.getBuffer(key)
+    const keys = [...(this.manifest[this.voice] || [])]
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < keys.length) {
+        const key = keys[cursor++]
+        await this.getBuffer(key)
+      }
     }
+    await Promise.all(Array.from({ length: 4 }, worker))
+  }
+
+  /** decodeAudioData 兼容：旧 Safari 只支持回调形式 */
+  private decode(ctx: AudioContext, data: ArrayBuffer): Promise<AudioBuffer | null> {
+    return new Promise((resolve) => {
+      let settled = false
+      const done = (b: AudioBuffer | null) => {
+        if (settled) return
+        settled = true
+        resolve(b)
+      }
+      try {
+        const maybe = ctx.decodeAudioData(data, (b) => done(b), () => done(null))
+        if (maybe && typeof (maybe as Promise<AudioBuffer>).then === 'function') {
+          ;(maybe as Promise<AudioBuffer>).then((b) => done(b)).catch(() => done(null))
+        }
+      } catch {
+        done(null)
+      }
+      setTimeout(() => done(null), 3000)
+    })
   }
 
   private async getBuffer(key: string): Promise<AudioBuffer | null> {
@@ -132,7 +199,8 @@ export class AudioEngine {
         const res = await fetch(url)
         if (!res.ok) return null
         const data = await res.arrayBuffer()
-        const buffer = await ctx.decodeAudioData(data)
+        const buffer = await this.decode(ctx, data)
+        if (!buffer) return null
         this.buffers.set(key, buffer)
         return buffer
       } catch {
@@ -147,9 +215,24 @@ export class AudioEngine {
 
   playSfx(name: SfxName): void {
     if (!this.settings.soundEnabled || !this.settings.sfxEnabled) return
-    if (!this.ctx) return
+    const ctx = this.ctx
+    if (!ctx) return
+    if (ctx.state !== 'running') {
+      // iOS 挂起状态下 currentTime 不走，直接排程会被丢弃：先恢复，稍后再响
+      void ctx.resume()
+      window.setTimeout(() => {
+        if (this.ctx && this.ctx.state === 'running') {
+          try {
+            scheduleSfx(this.ctx, name)
+          } catch {
+            /* ignore */
+          }
+        }
+      }, 90)
+      return
+    }
     try {
-      scheduleSfx(this.ctx, name)
+      scheduleSfx(ctx, name)
     } catch {
       /* 音效失败不影响训练流程 */
     }
@@ -222,6 +305,7 @@ export class AudioEngine {
     const entry: PlayingEntry = { item, sources: [], cancelled: false }
     this.playing = entry
     try {
+      await this.ensureRunning()
       if (item.sfx && this.settings.sfxEnabled) this.playSfx(item.sfx)
       if (this.settings.speechEnabled && item.clips.length && this.ctx) {
         await this.playClips(entry, item.clips)

@@ -79,8 +79,30 @@
       </div>
     </div>
 
+    <p class="group-title">声音诊断（手机上排查用）</p>
+    <div class="card list diag">
+      <div class="item">
+        <span>三个开关（总/音效/语音）</span>
+        <b class="mono" :class="{ bad: !(s.soundEnabled && s.sfxEnabled) }">
+          {{ s.soundEnabled ? '开' : '关' }} / {{ s.sfxEnabled ? '开' : '关' }} / {{ s.speechEnabled ? '开' : '关' }}
+        </b>
+      </div>
+      <div class="item"><span>音频上下文</span><b class="mono">{{ diag.ctxState }}</b></div>
+      <div class="item"><span>采样率 / 时钟</span><b class="mono">{{ diag.sampleRate }} / {{ diag.currentTime }}s</b></div>
+      <div class="item"><span>片段清单 / 已解码</span><b class="mono">{{ diag.manifestOk ? 'OK' : '失败' }} / {{ diag.decoded }}</b></div>
+      <div class="item"><span>音色 / 队列 / 播放中</span><b class="mono">{{ diag.voice }} / {{ diag.queue }} / {{ diag.playing || '-' }}</b></div>
+      <div class="diag-log">
+        <div v-for="(l, i) in state.audioLog" :key="i" class="mono tiny">{{ l }}</div>
+        <div v-if="!state.audioLog.length" class="tiny">暂无播报记录（开一轮训练后回来看）</div>
+      </div>
+      <div class="item test-row">
+        <button class="btn btn-ghost small" @click="refreshDiag">刷新诊断</button>
+        <a class="btn btn-ghost small" href="/diag.html" target="_blank">打开自检页</a>
+      </div>
+    </div>
+
     <p class="tiny about">
-      Jiao Timer 0.1.3 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.1.4 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
@@ -88,10 +110,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import NumberField from '../components/NumberField.vue'
 import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast } from '../store/app'
 import { audioEngine } from '../audio/audioEngine'
+
 import type { AppSettings } from '../storage/localStore'
 
 const s = computed(() => state.settings)
@@ -115,6 +138,24 @@ function trySfx() {
   audioEngine.unlock()
   audioEngine.testSfx('work')
 }
+
+const diag = ref(audioEngine.diagnostics())
+
+function refreshDiag() {
+  diag.value = audioEngine.diagnostics()
+}
+
+let diagTimer: number | null = null
+
+onMounted(() => {
+  diagTimer = window.setInterval(() => {
+    diag.value = audioEngine.diagnostics()
+  }, 800)
+})
+
+onUnmounted(() => {
+  if (diagTimer) window.clearInterval(diagTimer)
+})
 
 function tryTick() {
   audioEngine.unlock()
@@ -217,6 +258,44 @@ function doClear() {
   padding: 9px 14px;
   font-size: 13px;
   flex: 1;
+}
+
+.diag .item {
+  align-items: center;
+}
+
+.diag .bad {
+  color: var(--tp-danger);
+}
+
+.mono {
+  font-family: var(--tp-tabular);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.diag-log {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tp-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.diag-log .mono {
+  text-align: left;
+  color: var(--tp-text-secondary);
+}
+
+a.btn {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tp-text-primary);
 }
 
 .hidden-file {

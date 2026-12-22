@@ -49,6 +49,7 @@ export const state = reactive({
   toast: '',
   notice: '',
   audioHint: '',
+  audioLog: [] as string[],
   live: {
     active: false,
     status: 'idle',
@@ -117,18 +118,17 @@ export function initApp(): void {
 /** 浏览器自动播放限制：刷新恢复的会话没有用户手势，音频上下文处于挂起状态。
  *  用户任意一次点击/按键后解锁音频，并补播一次当前阶段同步播报。 */
 function attachGestureUnlock(): void {
+  const events = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'] as const
   const handler = () => {
     const ok = audioEngine.unlock()
     if (!ok) return
-    window.removeEventListener('pointerdown', handler, true)
-    window.removeEventListener('keydown', handler, true)
+    for (const ev of events) window.removeEventListener(ev, handler, true)
     state.audioHint = ''
     window.setTimeout(() => {
       if (engine && engine.isActive) playSyncCue()
     }, 150)
   }
-  window.addEventListener('pointerdown', handler, true)
-  window.addEventListener('keydown', handler, true)
+  for (const ev of events) window.addEventListener(ev, handler, true)
 }
 
 function playSyncCue(): void {
@@ -266,8 +266,16 @@ function pushHistory(status: 'completed' | 'cancelled'): void {
   localStore.saveHistory(state.history)
 }
 
+function logAudio(text: string): void {
+  const now = new Date()
+  const pad = (n: number) => (n < 10 ? '0' + n : String(n))
+  const stamp = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds())
+  state.audioLog = [stamp + ' ' + text, ...state.audioLog].slice(0, 10)
+}
+
 function dispatchCue(cue: CueItem): void {
   const settings = state.settings
+  logAudio((cue.sfx ? '[' + cue.sfx + '] ' : '') + cue.text)
   if (cue.priority <= 1 && settings.vibration && navigator.vibrate) {
     try {
       navigator.vibrate(cue.priority === 0 ? 140 : 70)

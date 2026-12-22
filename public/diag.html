@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Jiao Timer 声音自检</title>
+<style>
+  body { margin: 0; padding: 16px; background: #080808; color: #f5f5f5; font-family: -apple-system, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 16px; font-size: 16px; font-weight: 700;
+           border-radius: 14px; border: none; background: #91ff3e; color: #000; }
+  button.ghost { background: #292929; color: #f5f5f5; border: 1px solid #3a3a3a; }
+  #log { margin-top: 14px; padding: 12px; background: #141414; border: 1px solid #3a3a3a; border-radius: 10px;
+         font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap;
+         word-break: break-all; }
+  .ok { color: #91ff3e; }
+  .err { color: #ff4050; }
+  .warn { color: #ffc400; }
+</style>
+</head>
+<body>
+  <h1>Jiao Timer 声音自检</h1>
+  <button id="run">点我开始自检（会用 9 秒）</button>
+  <button id="beep" class="ghost">立即响一声（点击内）</button>
+  <button id="later" class="ghost">3 秒后自动响（离开点击）</button>
+  <button id="clip" class="ghost">3 秒后播粤语片段（解码 mp3）</button>
+  <div id="log">等待开始…</div>
+  <script>
+  const out = document.getElementById('log')
+  const lines = []
+  function log(msg, cls) {
+    const t = ((performance.now() / 1000).toFixed(2)) + 's '
+    lines.push((cls ? cls : '') + t + msg)
+    out.innerHTML = '<div>' + lines.map(l => l.replace(/^(ok|err|warn) /, '<span class="$1">$1</span> ')).join('</div><div>') + '</div>'
+  }
+  let ctx = null
+  function audioCtor() { return window.AudioContext || window.webkitAudioContext }
+  function ensureCtx() {
+    if (!ctx) ctx = new (audioCtor())()
+    return ctx
+  }
+  function beep(freq, dur) {
+    try {
+      const c = ensureCtx()
+      const o = c.createOscillator()
+      const g = c.createGain()
+      o.type = 'triangle'
+      o.frequency.setValueAtTime(freq || 440, c.currentTime)
+      g.gain.setValueAtTime(0.0001, c.currentTime)
+      g.gain.exponentialRampToValueAtTime(0.45, c.currentTime + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + (dur || 0.2))
+      o.connect(g).connect(c.destination)
+      o.start()
+      o.stop(c.currentTime + (dur || 0.2) + 0.02)
+      return true
+    } catch (e) { log('beep 抛错: ' + e.name + ' ' + e.message, 'err '); return false }
+  }
+
+  async function decodeWithCallback(c, buf) {
+    return await new Promise((resolve, reject) => {
+      let settled = false
+      try {
+        const p = c.decodeAudioData(buf, (b) => { if (!settled) { settled = true; resolve(b) } }, (e) => { if (!settled) { settled = true; reject(e || new Error('decode callback err')) } })
+        if (p && typeof p.then === 'function') p.then((b) => { if (!settled) { settled = true; resolve(b) } }).catch((e) => { if (!settled) { settled = true; reject(e) } })
+      } catch (e) { if (!settled) { settled = true; reject(e) } }
+    })
+  }
+
+  async function playClip(url) {
+    try {
+      const c = ensureCtx()
+      const t0 = performance.now()
+      const res = await fetch(url)
+      log('fetch ' + url.split('/').pop() + ' → ' + res.status + ' ' + (performance.now() - t0).toFixed(0) + 'ms')
+      const arr = await res.arrayBuffer()
+      log('arrayBuffer ' + arr.byteLength + ' bytes')
+      const t1 = performance.now()
+      const buffer = await decodeWithCallback(c, arr)
+      log((buffer ? 'decode 成功 ' + buffer.duration.toFixed(2) + 's' : 'decode 返回空') + ' (' + (performance.now() - t1).toFixed(0) + 'ms)')
+      if (!buffer) return
+      const src = c.createBufferSource()
+      src.buffer = buffer
+      src.connect(c.destination)
+      src.start()
+      log('片段已 start()，应该能听到「准备训练」', 'ok ')
+    } catch (e) { log('playClip 失败: ' + e.name + ' ' + e.message, 'err ') }
+  }
+
+  document.getElementById('beep').addEventListener('click', () => {
+    const c = ensureCtx()
+    log('点击内：ctx.state=' + c.state + ' sampleRate=' + c.sampleRate + ' currentTime=' + c.currentTime.toFixed(3))
+    if (c.state !== 'running') { c.resume().then(() => log('resume 完成 state=' + c.state)) }
+    if (beep(440, 0.25)) log('已在点击内播放 440Hz', 'ok ')
+  })
+  document.getElementById('later').addEventListener('click', () => {
+    const c = ensureCtx()
+    if (c.state !== 'running') c.resume()
+    log('已安排 3 秒后响（此时 ctx.state=' + c.state + '）')
+    setTimeout(() => {
+      log('3 秒到，ctx.state=' + c.state + ' currentTime=' + c.currentTime.toFixed(3))
+      if (beep(440, 0.25)) log('已在离开点击处播放 440Hz', 'ok ')
+    }, 3000)
+  })
+  document.getElementById('clip').addEventListener('click', () => {
+    const c = ensureCtx()
+    if (c.state !== 'running') c.resume()
+    log('已安排 3 秒后播放片段')
+    setTimeout(() => playClip('/audio/female/prep_start.mp3'), 3000)
+  })
+
+  document.getElementById('run').addEventListener('click', async () => {
+    lines.length = 0
+    const c = ensureCtx()
+    log('UA: ' + navigator.userAgent)
+    log('decodeAudioData 支持: promise=' + (typeof c.decodeAudioData === 'function'))
+    log('AudioContext ctor: ' + (window.AudioContext ? 'AudioContext' : 'webkitAudioContext'))
+    log('点击内 ctx.state=' + c.state + ' sampleRate=' + c.sampleRate)
+    try { if (c.state !== 'running') await c.resume() } catch (e) { log('resume 失败: ' + e.message, 'err ') }
+    log('resume 后 state=' + c.state, c.state === 'running' ? 'ok ' : 'err ')
+
+    // 1) 点击内立即响
+    if (beep(440, 0.25)) log('① 立即响 440Hz（点击内）', 'ok ')
+    // 2) 1 秒后（仍算近手势）
+    setTimeout(() => {
+      log('② 1 秒后 state=' + c.state + ' t=' + c.currentTime.toFixed(2))
+      if (beep(660, 0.25)) log('② 1 秒后响 660Hz（非点击）', 'ok ')
+    }, 1000)
+    // 3) 3 秒后（模拟倒计时，setInterval 场景）
+    setTimeout(() => {
+      log('③ 3 秒后 state=' + c.state + ' t=' + c.currentTime.toFixed(2))
+      if (beep(440, 0.3)) log('③ 3 秒后响 440Hz（模拟倒计时）', 'ok ')
+    }, 3000)
+    // 4) 5 秒后解码 mp3 并播放
+    setTimeout(async () => {
+      log('④ 5 秒后 state=' + c.state + ' 开始取片段')
+      await playClip('/audio/female/prep_start.mp3')
+    }, 5000)
+    // 5) 8 秒后检查 currentTime 是否还在走（判断上下文有没有被挂起）
+    setTimeout(() => {
+      log('⑤ 8 秒后 state=' + c.state + ' currentTime=' + c.currentTime.toFixed(2) + ' visibility=' + document.visibilityState)
+      log('自检结束。请把上面全部内容截图发我。', 'warn ')
+    }, 8000)
+  })
+
+  log('页面已加载。iOS 需要点头部的按钮才能出声。')
+  </script>
+</body>
+</html>
