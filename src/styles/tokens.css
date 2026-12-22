@@ -1,0 +1,40 @@
+:root {
+  /* ---- 初始取色（App Store 宣传截图，待实机截图校正） ---- */
+  --tp-app-bg: #080808;
+  --tp-panel: #202020;
+  --tp-panel-raised: #292929;
+  --tp-border: #3a3a3a;
+  --tp-text-primary: #f5f5f5;
+  --tp-text-secondary: #777777;
+  --tp-text-muted: #505050;
+  --tp-stage-text-dark: #000000;
+  --tp-stage-text-light: #ffffff;
+
+  --tp-phase-prepare: #ffff35;
+  --tp-phase-work: #91ff3e;
+  --tp-phase-rest: #f43b32;
+
+  --tp-counter-round: #008cff;
+  --tp-counter-cycle: #ffc400;
+  --tp-action-primary: #91ff3e;
+
+  --tp-icon-prepare: #f5a23a;
+  --tp-icon-work: #32c96a;
+  --tp-icon-rest: #ff4050;
+  --tp-icon-repeat: #12bed6;
+
+  /* ---- 待采集：宣传截图未出现，先用占位并登记在 docs/DESIGN_TOKENS.md ---- */
+  --tp-phase-cycle-rest: #ff9500;
+  --tp-phase-cooldown: #12bed6;
+  --tp-phase-warmup: #f5a23a;
+  --tp-overlay-scrim: rgba(0, 0, 0, 0.72);
+  --tp-overlay-panel: rgba(32, 32, 32, 0.96);
+  --tp-danger: #ff4050;
+
+  /* ---- 尺寸与排版 ---- */
+  --tp-radius-sm: 8px;
+  --tp-radius-md: 14px;
+  --tp-radius-lg: 22px;
+  --tp-font: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  --tp-tabular: 'SF Mono', 'DIN Alternate', 'Roboto Mono', Consolas, monospace;
+}
