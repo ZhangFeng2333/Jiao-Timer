@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CUE_CONFIG, computeStepCues } from '../src/core/cues'
 import { cantoneseNumber, durationClips, durationText } from '../src/core/numerals'
 import { buildPhaseSequence } from '../src/core/schedule'
-import { cueForEvent, type CueContext } from '../src/core/voices'
+import { cueForEvent, clipText, type CueContext } from '../src/core/voices'
 import { SFX_SPECS } from '../src/audio/sfx'
 import type { EngineEvent } from '../src/core/engine'
 import type { PhaseStep } from '../src/core/types'
@@ -11,11 +11,12 @@ import { makePlan } from './helpers'
 const steps = buildPhaseSequence(makePlan())
 const step = (kind: string) => steps.find((s) => s.kind === kind) as PhaseStep
 
-const ctx = (prevKind: string | null, detailed = false): CueContext => ({
+const ctx = (prevKind: string | null, detailed = false, lang: 'yue' | 'zh' = 'yue'): CueContext => ({
   firstStep: false,
   hasPrepOrWarmup: false,
   prevKind,
-  detailed
+  detailed,
+  lang
 })
 
 function enter(s: PhaseStep, resync = false): EngineEvent {
@@ -188,6 +189,26 @@ describe('声音事件 → 语音任务映射', () => {
         if (cue.sfx) expect(cue.immediateSfx).toBe(true)
       }
     }
+  })
+
+  it('普通话：片段 key 不变，播报文本切为普通话', () => {
+    const cues = cueForEvent(enter(step('work')), ctx('preparation', false, 'zh'))
+    expect(cues.map((c) => c.clips)).toEqual([
+      ['session_start'],
+      ['group_1', 'round_1', 'word_start']
+    ])
+    expect(cues[0].text).toBe('训练开始')
+    expect(cues[1].text).toBe('第一组，第一轮，开始')
+    const warn = cueForEvent({ type: 'phase.warn', at: 0, seq: 41, step: step('work'), secondsLeft: 10 }, ctx('work', false, 'zh'))
+    expect(warn[0].clips).toEqual(['rem_10'])
+    expect(warn[0].text).toBe('还有十秒')
+  })
+
+  it('clipText 按语言生成本地化文本', () => {
+    expect(clipText('prep_start', 'yue')).toBe('準備訓練')
+    expect(clipText('prep_start', 'zh')).toBe('准备训练')
+    expect(clipText('group_3', 'zh')).toBe('第三组')
+    expect(clipText('round_12', 'yue')).toBe('第十二輪')
   })
 
   it('cue id 以事件序号区分，便于去重', () => {
