@@ -125,7 +125,7 @@
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.2.0 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.2.1 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>

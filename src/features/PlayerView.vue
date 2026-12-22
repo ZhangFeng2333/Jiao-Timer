@@ -1,7 +1,7 @@
 <template>
   <div class="player" :class="themeClass" :style="bgVars">
     <div class="p-top">
-      <button class="ghost-btn" @click="toHome">← 返回列表</button>
+      <button class="ghost-btn" @click="toHome">{{ backLabel }}</button>
       <span class="plan-name">{{ live.planName }}</span>
       <span class="audio-flag" :title="soundTitle">{{ soundIcon }}</span>
     </div>
@@ -159,7 +159,17 @@ const soundTitle = computed(() => {
   return '音效 ' + (s.sfxEnabled ? '开' : '关') + ' · 语音 ' + (s.speechEnabled ? '开' : '关') + ' · 模式 ' + s.speechMode
 })
 
+const inCooldown = computed(() => live.phaseKind === 'cooldown')
+
+const backLabel = computed(() => (inCooldown.value ? '结束训练并返回' : '← 返回列表'))
+
 function toHome() {
+  // 冷却及之后阶段：返回列表 = 直接结束整个训练
+  if (inCooldown.value && live.active) {
+    cancelWorkout()
+    closePlayer()
+    return
+  }
   goHome()
 }
 
@@ -169,7 +179,7 @@ function unlockAudio() {
 }
 
 function onCancel() {
-  if (window.confirm('确定结束本次训练？')) cancelWorkout()
+  cancelWorkout()
 }
 
 function again() {
