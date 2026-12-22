@@ -3,6 +3,7 @@ import { CUE_CONFIG, computeStepCues } from '../src/core/cues'
 import { cantoneseNumber, durationClips, durationText } from '../src/core/numerals'
 import { buildPhaseSequence } from '../src/core/schedule'
 import { cueForEvent, type CueContext } from '../src/core/voices'
+import { SFX_SPECS } from '../src/audio/sfx'
 import type { EngineEvent } from '../src/core/engine'
 import type { PhaseStep } from '../src/core/types'
 import { makePlan } from './helpers'
@@ -148,6 +149,19 @@ describe('声音事件 → 语音任务映射', () => {
     expect(resyncCues[0].priority).toBe(0)
     // 跨越多个阶段时 phase.enter 不再单独播报，避免与 resync 重复
     expect(cueForEvent(enter(s, true), ctx('rest')).length).toBe(0)
+  })
+
+  it('倒计时音效立即播放，不与语音排队', () => {
+    const tick = cueForEvent({ type: 'phase.countdown', at: 0, seq: 5, step: step('work'), secondsLeft: 3 }, ctx('work'))
+    expect(tick[0].immediateSfx).toBe(true)
+    expect(tick[0].sfx).toBe('tick')
+  })
+
+  it('倒计时音效与「训练已取消」同一音色（用户指定）', () => {
+    const tick = SFX_SPECS.tick
+    const cancel = SFX_SPECS.cancel
+    expect(tick.map((t) => t.freq)).toEqual([440, 220])
+    expect(tick.map((t) => t.type)).toEqual(cancel.map((t) => t.type))
   })
 
   it('cue id 以事件序号区分，便于去重', () => {

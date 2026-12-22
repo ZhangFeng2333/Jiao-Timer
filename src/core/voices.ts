@@ -21,6 +21,8 @@ export interface CueItem {
   id: string
   priority: number
   sfx?: SfxName
+  /** 音效到点立即播放，不排队等语音（倒计时滴答用，保证打点准时） */
+  immediateSfx?: boolean
   clips: string[]
   text: string
   phaseIndex: number
@@ -158,7 +160,9 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
       return [mk(`warn${s}`, P.warning, 'warn', clips)]
     }
     case 'phase.countdown': {
-      return [mk(`tick${ev.secondsLeft}`, P.tick, 'tick', [`num_${ev.secondsLeft}`])]
+      const cue = mk(`tick${ev.secondsLeft}`, P.tick, 'tick', [`num_${ev.secondsLeft}`])
+      cue.immediateSfx = true
+      return [cue]
     }
     case 'session.pause':
       return [mk('pause', P.critical, 'pause', ['paused'])]

@@ -17,7 +17,7 @@
 | rest | 正弦 440→330Hz 低沉双音 | 普通休息 |
 | cycrest | 三角波 587-392-587Hz 三音节奏 | 组间休息，与 rest 明显不同 |
 | cooldown | 正弦 330→262Hz 长音柔和 | 冷却 |
-| tick | 方波 1180Hz 双响（70ms + 80ms，间隔 110ms） | 倒计时「滴滴」 |
+| tick | 正弦 440Hz→220Hz 双音（130ms + 210ms） | 倒计时滴答，与「训练已取消」同音色（用户指定） |
 | warn | 方波 1046Hz 双响 | 剩余时间提醒（与 tick 不同） |
 | complete | 523→659→784→1047Hz | 训练完成 |
 | pause / resume | 494→330 / 330→587Hz | 下行/上行短音 |
@@ -51,7 +51,7 @@
 | `phase.enter:cycle-rest` | 进入组间休息 | cycrest | group_N + word_complete + cycle_rest_start + 时长 | P0 |
 | `phase.enter:cooldown` | 进入冷却 | cooldown | cooldown_start，随后单独播报时长 | P0/P1 |
 | `phase.warn` | 剩余 10/5（详细模式 20/15/30） | warn | rem_10 / rem_5（无对应短句时用 num_N + unit_second） | P2 |
-| `phase.countdown` | 剩余 3/2/1 | tick（滴滴双响） | num_3 / num_2 / num_1 | P3 |
+| `phase.countdown` | 剩余 3/2/1 | tick（**立即发声**，不进队列） | num_3 / num_2 / num_1 | 音效即时 / 语音 P3 |
 | `session.pause` | 用户暂停 | pause | paused | P0 |
 | `session.resume` | 用户继续 | resume | resumed | P0 |
 | `session.skip` | 用户跳过 | skip | skipped（下一阶段播报由 phase.enter 给出） | P1 |
@@ -72,6 +72,9 @@
 
 ## 队列与过期规则（src/audio/audioEngine.ts）
 
+0. 倒计时音效例外：`CueItem.immediateSfx = true` 的项，音效在 dispatch 时直接
+   `playSfx()`，不排队、不等待当前语音，语音数字仍进队列。原因：队列里若正在播
+   「仲有五秒」这类长句，滴答会被推迟 1~1.5s，倒计时失去意义。
 1. 单通道播放，队列按优先级取出（同优先级保持入队顺序）。
 2. 同 `id` 已在队列则丢弃（id = 事件 seq + 用途，天然去重）。
 3. 队列上限 6，超出时按优先级截断。

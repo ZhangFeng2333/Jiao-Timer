@@ -266,7 +266,7 @@ function pushHistory(status: 'completed' | 'cancelled'): void {
   localStore.saveHistory(state.history)
 }
 
-function dispatchCue(cue: { priority: number; sfx?: string; clips: string[]; text: string }): void {
+function dispatchCue(cue: CueItem): void {
   const settings = state.settings
   if (cue.priority <= 1 && settings.vibration && navigator.vibrate) {
     try {
@@ -275,12 +275,16 @@ function dispatchCue(cue: { priority: number; sfx?: string; clips: string[]; tex
       /* ignore */
     }
   }
+  if (cue.immediateSfx && cue.sfx) {
+    // 倒计时音效立即发声，不排队等语音，避免被前面的长句推迟
+    audioEngine.playSfx(cue.sfx)
+  }
   const usable = audioEngine.ready && audioEngine.hasClips(cue.clips)
   if (usable) {
-    audioEngine.enqueue(cue as never)
+    audioEngine.enqueue(cue.immediateSfx ? { ...cue, sfx: undefined } : cue)
     return
   }
-  if (cue.sfx) audioEngine.playSfx(cue.sfx as never)
+  if (cue.sfx && !cue.immediateSfx) audioEngine.playSfx(cue.sfx)
   if (settings.soundEnabled && settings.speechEnabled && cue.clips.length) {
     audioEngine.fallbackSpeak(cue.text)
   }
