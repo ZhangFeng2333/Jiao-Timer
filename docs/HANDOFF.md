@@ -35,6 +35,16 @@
 若用户仍无声音，先确认：设置页版本是否为 0.1.3；「试听倒计时滴答」是否响；
 「提示音效」开关是否打开。
 
+## 2026-12-22 14:40 追加（0.1.4，用户反馈：iPhone 浏览器训练全程无声）
+
+桌面 Chrome 一切正常，iPhone 上「试听滴答能响」但训练全哑。已加诊断能力 + iOS 加固，等用户回传数据：
+
+- 设置页底部「声音诊断」：三开关状态 / AudioContext state / decoded 数 / 最近 10 条播报
+- /diag.html 自检页（LAN: http://192.168.2.90:5180/diag.html）
+- 加固：ensureRunning + 挂起延迟重试、decodeAudioData 回调兼容 + 3s 超时、preload 并发 4、手势补 touch 事件
+- 首要怀疑：iPhone 上「总声音/提示音效」开关是关的（试听走 testSfx 不受开关影响）
+- 提交 96553c4
+
 ## Current objective
 
 Stage A（Web）已实现并通过自动化测试与前台人工脚本验证，等待**用户人工测试**；
