@@ -275,16 +275,23 @@ function dispatchCue(cue: CueItem): void {
       /* ignore */
     }
   }
-  if (cue.immediateSfx && cue.sfx) {
-    // 倒计时音效立即发声，不排队等语音，避免被前面的长句推迟
-    audioEngine.playSfx(cue.sfx)
-  }
   const usable = audioEngine.ready && audioEngine.hasClips(cue.clips)
-  if (usable) {
-    audioEngine.enqueue(cue.immediateSfx ? { ...cue, sfx: undefined } : cue)
+  if (cue.immediateSfx && cue.sfx) {
+    // 倒计时音效立即发声；数字语音延后 220ms，避免把滴答声盖住
+    audioEngine.playSfx(cue.sfx)
+    if (usable) {
+      const item: CueItem = { ...cue, sfx: undefined }
+      window.setTimeout(() => audioEngine.enqueue(item), 220)
+    } else if (settings.soundEnabled && settings.speechEnabled && cue.clips.length) {
+      window.setTimeout(() => audioEngine.fallbackSpeak(cue.text), 220)
+    }
     return
   }
-  if (cue.sfx && !cue.immediateSfx) audioEngine.playSfx(cue.sfx)
+  if (usable) {
+    audioEngine.enqueue(cue)
+    return
+  }
+  if (cue.sfx) audioEngine.playSfx(cue.sfx)
   if (settings.soundEnabled && settings.speechEnabled && cue.clips.length) {
     audioEngine.fallbackSpeak(cue.text)
   }

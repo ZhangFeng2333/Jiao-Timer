@@ -8,6 +8,10 @@
 
     <div v-if="state.notice" class="notice">{{ state.notice }}</div>
     <div v-if="state.audioHint" class="notice hint" @click="unlockAudio">{{ state.audioHint }}</div>
+    <div v-if="state.settings.soundEnabled && !state.settings.sfxEnabled" class="notice warn">
+      提示音效已在设置中关闭，倒计时滴答不会响
+    </div>
+    <div v-if="!state.settings.soundEnabled" class="notice warn">总声音已关闭</div>
     <div v-if="live.audioNote" class="notice warn">{{ live.audioNote }}</div>
 
     <div class="p-main">

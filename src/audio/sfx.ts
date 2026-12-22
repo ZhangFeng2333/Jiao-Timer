@@ -38,9 +38,12 @@ export const SFX_SPECS: Record<SfxName, Tone[]> = {
     { freq: 330, startMs: 0, durMs: 320, type: 'sine', gain: 0.26 },
     { freq: 262, startMs: 340, durMs: 420, type: 'sine', gain: 0.24 }
   ],
+  // 倒计时：与「训练已取消」同音高（440→220），改用三角波 + 提高音量，
+  // 否则纯正弦在手机/笔记本小喇叭上会被同时播报的数字语音完全盖住。
   tick: [
-    { freq: 440, startMs: 0, durMs: 130, type: 'sine', gain: 0.26 },
-    { freq: 220, startMs: 160, durMs: 210, type: 'sine', gain: 0.24 }
+    { freq: 440, startMs: 0, durMs: 125, type: 'triangle', gain: 0.45 },
+    { freq: 220, startMs: 155, durMs: 230, type: 'triangle', gain: 0.45 },
+    { freq: 880, startMs: 0, durMs: 90, type: 'triangle', gain: 0.22 }
   ],
   warn: [
     { freq: 1046, startMs: 0, durMs: 80, type: 'square', gain: 0.14 },

@@ -157,11 +157,12 @@ describe('声音事件 → 语音任务映射', () => {
     expect(tick[0].sfx).toBe('tick')
   })
 
-  it('倒计时音效与「训练已取消」同一音色（用户指定）', () => {
+  it('倒计时音效沿用「训练已取消」的音高走向（440→220），音量足够穿透语音', () => {
     const tick = SFX_SPECS.tick
     const cancel = SFX_SPECS.cancel
-    expect(tick.map((t) => t.freq)).toEqual([440, 220])
-    expect(tick.map((t) => t.type)).toEqual(cancel.map((t) => t.type))
+    expect(tick.slice(0, 2).map((t) => t.freq)).toEqual(cancel.slice(0, 2).map((t) => t.freq))
+    expect(Math.max(...tick.map((t) => t.gain))).toBeGreaterThanOrEqual(0.4)
+    expect(Math.max(...cancel.map((t) => t.gain))).toBeLessThanOrEqual(0.3)
   })
 
   it('cue id 以事件序号区分，便于去重', () => {

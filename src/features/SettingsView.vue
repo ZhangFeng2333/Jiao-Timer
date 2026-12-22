@@ -42,6 +42,9 @@
         <button class="btn btn-ghost small" @click="trySfx">试听音效</button>
         <button class="btn btn-ghost small" @click="trySpeech">试听语音</button>
       </div>
+      <div class="item test-row">
+        <button class="btn btn-ghost small" @click="tryTick">试听倒计时滴答</button>
+      </div>
     </div>
 
     <p class="group-title">训练预设值（新建方案时使用）</p>
@@ -77,7 +80,7 @@
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.1.0 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.1.3 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
@@ -111,6 +114,11 @@ function onVoice(ev: Event) {
 function trySfx() {
   audioEngine.unlock()
   audioEngine.testSfx('work')
+}
+
+function tryTick() {
+  audioEngine.unlock()
+  audioEngine.testSfx('tick')
 }
 
 function trySpeech() {
