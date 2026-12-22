@@ -102,6 +102,18 @@
 - 实测：切普通话后 preload 走 zh-female，诊断日志显示「[prepare] 准备训练」
 - 46 单测通过；提交见下
 
+## 2026-12-22 16:10 追加（0.4.0，界面双语 + 浅色主题）
+
+- 新增 `src/i18n.ts`：key → [中文, 粤语] 文案表；`t(key, params)` + `uiLocale`
+- 设置新增 `uiLocale`（默认 zh），五页面 + store 提示 + 表单校验文案全部走 t()
+- 语音语言选项改名「中文 / 粤语」（内部仍是 zh / yue 片段集）
+- Light 主题：tokens.css 增加 prefers-color-scheme: light 覆盖（阶段彩度不变），
+  player 的 theme-dim 在浅色下改用 text-primary，index.html 加 color-scheme + 双 theme-color
+- 实测：系统浅色下首页/暂停页截图核对通过；切 zh→yue 界面文案即时切换
+- 注意：本次会话期间另一个并行会话提交了 Cloudflare 部署配置（wrangler.jsonc、
+  pnpm-workspace.yaml、package.json、pnpm-lock），我未改动它们；顺手把 .idea/ 从库中移除并加进 .gitignore
+- 48 单测通过；提交 7ecbaa5 / 6ef68d3
+
 ## Current objective
 
 Stage A（Web）已实现并通过自动化测试与前台人工脚本验证，等待**用户人工测试**；
