@@ -38,7 +38,10 @@ export const SFX_SPECS: Record<SfxName, Tone[]> = {
     { freq: 330, startMs: 0, durMs: 320, type: 'sine', gain: 0.26 },
     { freq: 262, startMs: 340, durMs: 420, type: 'sine', gain: 0.24 }
   ],
-  tick: [{ freq: 1100, startMs: 0, durMs: 55, type: 'square', gain: 0.1 }],
+  tick: [
+    { freq: 1180, startMs: 0, durMs: 70, type: 'square', gain: 0.2 },
+    { freq: 1180, startMs: 110, durMs: 80, type: 'square', gain: 0.2 }
+  ],
   warn: [
     { freq: 1046, startMs: 0, durMs: 80, type: 'square', gain: 0.14 },
     { freq: 1046, startMs: 110, durMs: 80, type: 'square', gain: 0.14 }

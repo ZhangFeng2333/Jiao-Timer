@@ -3,7 +3,7 @@ import { createClock, WorkoutEngine, type EngineEvent } from '../core/engine'
 import { CUE_CONFIG } from '../core/cues'
 import { buildPhaseSequence, newId, totalDurationMs, validatePlan, createPlan } from '../core/schedule'
 import type { PhaseKind, TimerStatus, WorkoutPlan } from '../core/types'
-import { cueForEvent, type CueContext } from '../core/voices'
+import { cueForEvent, type CueContext, type CueItem } from '../core/voices'
 import { audioEngine } from '../audio/audioEngine'
 import {
   DEFAULT_SETTINGS,
@@ -48,6 +48,7 @@ export const state = reactive({
   meta: { lastPlanId: null, lastUpdatedAt: 0 } as Meta,
   toast: '',
   notice: '',
+  audioHint: '',
   live: {
     active: false,
     status: 'idle',
@@ -108,8 +109,44 @@ export function initApp(): void {
     if (!audioEngine.ready) state.live.audioNote = audioEngine.unavailableReason || '语音片段不可用'
   })
   document.addEventListener('visibilitychange', onVisibilityChange)
+  attachGestureUnlock()
   restoreSession()
   startLoop()
+}
+
+/** 浏览器自动播放限制：刷新恢复的会话没有用户手势，音频上下文处于挂起状态。
+ *  用户任意一次点击/按键后解锁音频，并补播一次当前阶段同步播报。 */
+function attachGestureUnlock(): void {
+  const handler = () => {
+    const ok = audioEngine.unlock()
+    if (!ok) return
+    window.removeEventListener('pointerdown', handler, true)
+    window.removeEventListener('keydown', handler, true)
+    state.audioHint = ''
+    window.setTimeout(() => {
+      if (engine && engine.isActive) playSyncCue()
+    }, 150)
+  }
+  window.addEventListener('pointerdown', handler, true)
+  window.addEventListener('keydown', handler, true)
+}
+
+function playSyncCue(): void {
+  if (!engine) return
+  const step = engine.current
+  if (!step) return
+  const cues: CueItem[] = cueForEvent(
+    {
+      type: 'session.resync',
+      at: Date.now(),
+      seq: engine.eventSeq + 1000000,
+      step,
+      skippedPhases: 0,
+      remainingMs: engine.remainingMs()
+    },
+    { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: state.settings.speechMode === 'detailed' }
+  )
+  for (const cue of cues) dispatchCue(cue)
 }
 
 function applyAudioSettings(): void {
@@ -394,6 +431,7 @@ export function cancelWorkout(): void {
 
 export function closePlayer(): void {
   audioEngine.clearAll()
+  state.audioHint = ''
   if (engine && !engine.isActive) engine = null
   state.notice = ''
   state.view = 'home'
@@ -434,6 +472,7 @@ export function restoreSession(): void {
   updateLive()
   if (restored.isActive) {
     state.notice = '已恢复上次未完成的训练'
+    if (state.settings.soundEnabled) state.audioHint = '点击屏幕任意处以启用声音'
     requestWakeLock()
   }
 }

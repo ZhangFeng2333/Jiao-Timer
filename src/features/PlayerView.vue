@@ -7,6 +7,7 @@
     </div>
 
     <div v-if="state.notice" class="notice">{{ state.notice }}</div>
+    <div v-if="state.audioHint" class="notice hint" @click="unlockAudio">{{ state.audioHint }}</div>
     <div v-if="live.audioNote" class="notice warn">{{ live.audioNote }}</div>
 
     <div class="p-main">
@@ -39,7 +40,7 @@
         <button class="ctl main" @click="togglePause">{{ paused ? '继续' : '暂停' }}</button>
         <button class="ctl" @click="skipPhase">跳过 →</button>
       </div>
-      <button class="cancel-link" @click="onCancel">结束训练</button>
+      <button class="cancel-btn" @click="onCancel">结束训练</button>
     </div>
 
     <div v-if="paused" class="overlay">
@@ -87,6 +88,7 @@ import {
   goHome
 } from '../store/app'
 import { formatDurationMs, formatClock, phaseIcon } from '../core/format'
+import { audioEngine } from '../audio/audioEngine'
 import { PHASE_LABEL, type PhaseKind } from '../core/types'
 
 const live = state.live
@@ -142,6 +144,11 @@ const soundTitle = computed(() => {
 
 function toHome() {
   goHome()
+}
+
+function unlockAudio() {
+  audioEngine.unlock()
+  state.audioHint = ''
 }
 
 function onCancel() {
@@ -218,6 +225,11 @@ function leave() {
   color: var(--tp-text-primary);
   font-size: 12px;
   text-align: center;
+}
+
+.notice.hint {
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--tp-action-primary);
 }
 
 .notice.warn {
@@ -366,13 +378,19 @@ function leave() {
   filter: brightness(0.9);
 }
 
-.cancel-link {
-  margin: 4px auto 0;
-  padding: 6px 16px;
-  font-size: 12px;
-  opacity: 0.7;
-  color: inherit;
-  text-decoration: underline;
+.cancel-btn {
+  margin-top: 2px;
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--tp-danger);
+  color: var(--tp-stage-text-light);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cancel-btn:active {
+  filter: brightness(0.9);
 }
 
 .overlay {

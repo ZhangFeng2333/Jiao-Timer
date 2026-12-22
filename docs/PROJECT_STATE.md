@@ -5,7 +5,7 @@
 - Current branch: feature/web-stage-a
 - Web accepted: false（等待用户人工测试与实机截图校正）
 - iOS stage started: false
-- Last updated: 2026-12-22 11:05
+- Last updated: 2026-12-22 14:02
 
 ## Overall progress
 
@@ -35,6 +35,9 @@
   - 音频上下文 running，126 个片段全部 decode 成功
   - 播报序列见 docs/TEST_REPORT.md（含「第一組，第一輪，開始」「組間休息結束，第二組，第一輪，開始」等）
 - 界面文字为简体中文；语音片段为粤语（zh-HK 音色）
+- 用户第一轮人工测试反馈：除两处优化外「非常完美」（2026-12-22）
+- 0.1.1 优化已实测：倒计时滴滴双响（captured 1180Hz 成对触发）、结束训练红色实心按钮、
+  刷新恢复后手势解锁（按键后 ctx.state=running、提示消失）
 
 ## Current blockers
 

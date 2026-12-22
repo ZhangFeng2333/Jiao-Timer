@@ -17,7 +17,7 @@
 | rest | 正弦 440→330Hz 低沉双音 | 普通休息 |
 | cycrest | 三角波 587-392-587Hz 三音节奏 | 组间休息，与 rest 明显不同 |
 | cooldown | 正弦 330→262Hz 长音柔和 | 冷却 |
-| tick | 方波 1100Hz 55ms | 倒计时滴答 |
+| tick | 方波 1180Hz 双响（70ms + 80ms，间隔 110ms） | 倒计时「滴滴」 |
 | warn | 方波 1046Hz 双响 | 剩余时间提醒（与 tick 不同） |
 | complete | 523→659→784→1047Hz | 训练完成 |
 | pause / resume | 494→330 / 330→587Hz | 下行/上行短音 |
@@ -51,7 +51,7 @@
 | `phase.enter:cycle-rest` | 进入组间休息 | cycrest | group_N + word_complete + cycle_rest_start + 时长 | P0 |
 | `phase.enter:cooldown` | 进入冷却 | cooldown | cooldown_start，随后单独播报时长 | P0/P1 |
 | `phase.warn` | 剩余 10/5（详细模式 20/15/30） | warn | rem_10 / rem_5（无对应短句时用 num_N + unit_second） | P2 |
-| `phase.countdown` | 剩余 3/2/1 | tick | num_3 / num_2 / num_1 | P3 |
+| `phase.countdown` | 剩余 3/2/1 | tick（滴滴双响） | num_3 / num_2 / num_1 | P3 |
 | `session.pause` | 用户暂停 | pause | paused | P0 |
 | `session.resume` | 用户继续 | resume | resumed | P0 |
 | `session.skip` | 用户跳过 | skip | skipped（下一阶段播报由 phase.enter 给出） | P1 |
@@ -80,6 +80,13 @@
    正在播放的低优先级项被打断；P0 播报不受影响。
 6. 恢复/跨阶段：引擎把已越过的提醒节点标记为已处理，不补播历史倒计时，
    只发一次 `session.resync`。
+
+## 音频解锁（浏览器自动播放策略）
+
+- 会话开始：点击「开始」即用户手势，直接 `unlock()` 建上下文并预加载。
+- 刷新恢复：没有手势，新建的 AudioContext 会是 suspended。应用在 `initApp()` 注册一次性
+  `pointerdown` / `keydown` 捕获监听：用户任意一次操作即解锁音频，并补播一次当前阶段同步播报；
+  训练页同时显示「点击屏幕任意处以启用声音」。实测解锁后 ctx.state = running。
 
 ## 降级
 
