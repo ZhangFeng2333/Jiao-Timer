@@ -1,0 +1,286 @@
+import { scheduleSfx } from './sfx'
+import type { CueItem, SfxName } from '../core/voices'
+
+export interface AudioSettings {
+  soundEnabled: boolean
+  sfxEnabled: boolean
+  speechEnabled: boolean
+}
+
+export type VoiceGender = 'female' | 'male'
+
+export interface ClipManifest {
+  voices: Record<string, string[]>
+}
+
+interface PlayingEntry {
+  item: CueItem
+  sources: AudioBufferSourceNode[]
+  cancelled: boolean
+}
+
+/** 语音队列：单通道、按优先级插队、去重、过期清理、可被高优先级打断 */
+export class AudioEngine {
+  private ctx: AudioContext | null = null
+  private buffers = new Map<string, AudioBuffer>()
+  private loading = new Map<string, Promise<AudioBuffer | null>>()
+  private manifest: Record<string, string[]> = {}
+  private queue: CueItem[] = []
+  private playing: PlayingEntry | null = null
+  private voice: VoiceGender = 'female'
+  private settings: AudioSettings = { soundEnabled: true, sfxEnabled: true, speechEnabled: true }
+  private preloaded = false
+  ready = false
+  unavailableReason: string | null = null
+
+  setSettings(s: AudioSettings): void {
+    this.settings = { ...s }
+    if (!s.soundEnabled) {
+      this.queue = []
+      this.stopCurrent()
+    }
+  }
+
+  setVoice(v: VoiceGender): void {
+    if (this.voice === v) return
+    this.voice = v
+    this.buffers.clear()
+    this.preloaded = false
+    void this.preload()
+  }
+
+  async init(manifestUrl = '/audio/manifest.json'): Promise<void> {
+    try {
+      const res = await fetch(manifestUrl)
+      const data = (await res.json()) as ClipManifest
+      this.manifest = data.voices || {}
+      this.ready = true
+    } catch {
+      this.unavailableReason = '无法载入语音片段清单'
+      this.ready = false
+    }
+  }
+
+  /** 必须在用户手势里调用，解锁音频上下文 */
+  unlock(): boolean {
+    try {
+      if (!this.ctx) {
+        const Ctor: typeof AudioContext | undefined =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        if (!Ctor) {
+          this.unavailableReason = '此浏览器不支援 Web Audio'
+          return false
+        }
+        this.ctx = new Ctor()
+      }
+      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      if (!this.preloaded) void this.preload()
+      return true
+    } catch {
+      this.unavailableReason = '音频初始化失败'
+      return false
+    }
+  }
+
+  async resumeContext(): Promise<void> {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      try {
+        await this.ctx.resume()
+      } catch {
+        /* 某些浏览器需用户手势才能恢复 */
+      }
+    }
+  }
+
+  get hasContext(): boolean {
+    return !!this.ctx
+  }
+
+  private clipUrl(key: string): string | null {
+    const list = this.manifest[this.voice] || []
+    if (!list.includes(key)) return null
+    return '/audio/' + this.voice + '/' + key + '.mp3'
+  }
+
+  /** 片段是否全部存在于当前音色的片段清单中 */
+  hasClips(clips: string[]): boolean {
+    const list = this.manifest[this.voice] || []
+    return clips.length > 0 && clips.every((k) => list.includes(k))
+  }
+
+  async preload(): Promise<void> {
+    if (this.preloaded || !this.ctx) return
+    this.preloaded = true
+    const keys = this.manifest[this.voice] || []
+    for (const key of keys) {
+      await this.getBuffer(key)
+    }
+  }
+
+  private async getBuffer(key: string): Promise<AudioBuffer | null> {
+    const cached = this.buffers.get(key)
+    if (cached) return cached
+    const ctx = this.ctx
+    if (!ctx) return null
+    const pending = this.loading.get(key)
+    if (pending) return pending
+    const url = this.clipUrl(key)
+    if (!url) return null
+    const promise = (async () => {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return null
+        const data = await res.arrayBuffer()
+        const buffer = await ctx.decodeAudioData(data)
+        this.buffers.set(key, buffer)
+        return buffer
+      } catch {
+        return null
+      } finally {
+        this.loading.delete(key)
+      }
+    })()
+    this.loading.set(key, promise)
+    return promise
+  }
+
+  playSfx(name: SfxName): void {
+    if (!this.settings.soundEnabled || !this.settings.sfxEnabled) return
+    if (!this.ctx) return
+    try {
+      scheduleSfx(this.ctx, name)
+    } catch {
+      /* 音效失败不影响训练流程 */
+    }
+  }
+
+  testSfx(name: SfxName): void {
+    if (!this.ctx) return
+    try {
+      scheduleSfx(this.ctx, name)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** 阶段切换：清除旧阶段低优先级待播事件 */
+  onPhaseChange(phaseIndex: number): void {
+    this.queue = this.queue.filter((item) => item.phaseIndex >= phaseIndex || item.priority === 0)
+    if (this.playing && this.playing.item.phaseIndex < phaseIndex && this.playing.item.priority > 0) {
+      this.stopCurrent()
+    }
+  }
+
+  stopCurrent(): void {
+    if (!this.playing) return
+    this.playing.cancelled = true
+    for (const src of this.playing.sources) {
+      try {
+        src.stop()
+      } catch {
+        /* 已停止 */
+      }
+    }
+  }
+
+  clearAll(): void {
+    this.queue = []
+    this.stopCurrent()
+  }
+
+  enqueue(item: CueItem): void {
+    if (!this.settings.soundEnabled) return
+    if (this.queue.some((q) => q.id === item.id)) return
+    const hasSpeech = item.clips.length > 0 && this.settings.speechEnabled
+    const hasSfx = !!item.sfx && this.settings.sfxEnabled
+    if (!hasSpeech && !hasSfx) return
+
+    if (this.playing && item.priority < this.playing.item.priority) this.stopCurrent()
+    this.queue.push(item)
+    if (this.queue.length > 6) {
+      this.queue.sort((a, b) => a.priority - b.priority)
+      this.queue = this.queue.slice(0, 6)
+    }
+    void this.pump()
+  }
+
+  private nextItem(): CueItem | null {
+    if (!this.queue.length) return null
+    let bestIdx = 0
+    for (let i = 1; i < this.queue.length; i++) {
+      if (this.queue[i].priority < this.queue[bestIdx].priority) bestIdx = i
+    }
+    const picked = this.queue.splice(bestIdx, 1)
+    return picked[0] ?? null
+  }
+
+  private async pump(): Promise<void> {
+    if (this.playing) return
+    const item = this.nextItem()
+    if (!item) return
+    const entry: PlayingEntry = { item, sources: [], cancelled: false }
+    this.playing = entry
+    try {
+      if (item.sfx && this.settings.sfxEnabled) this.playSfx(item.sfx)
+      if (this.settings.speechEnabled && item.clips.length && this.ctx) {
+        await this.playClips(entry, item.clips)
+      }
+    } catch {
+      /* 语音异常不得影响状态机 */
+    } finally {
+      if (this.playing === entry) this.playing = null
+    }
+    if (this.queue.length) void this.pump()
+  }
+
+  private async playClips(entry: PlayingEntry, clips: string[]): Promise<void> {
+    const ctx = this.ctx
+    if (!ctx) return
+    for (const key of clips) {
+      if (entry.cancelled) return
+      const buffer = await this.getBuffer(key)
+      if (entry.cancelled) return
+      if (!buffer) continue
+      await new Promise<void>((resolve) => {
+        const src = ctx.createBufferSource()
+        src.buffer = buffer
+        const gain = ctx.createGain()
+        src.connect(gain).connect(ctx.destination)
+        entry.sources.push(src)
+        let done = false
+        const finish = () => {
+          if (done) return
+          done = true
+          resolve()
+        }
+        src.onended = finish
+        setTimeout(finish, buffer.duration * 1000 + 400)
+        src.start()
+      })
+      await new Promise((r) => setTimeout(r, 30))
+    }
+  }
+
+  /** 语音片段缺失时的降级：浏览器 TTS（若系统有中文/粤语语音） */
+  fallbackSpeak(text: string): void {
+    if (!text) return
+    try {
+      const synth = window.speechSynthesis
+      if (!synth) return
+      const utter = new SpeechSynthesisUtterance(text)
+      utter.lang = 'zh-HK'
+      utter.rate = 1.05
+      const voices = synth
+        .getVoices()
+        .filter((v) => /zh[-_]HK|zh[-_]CN|Chinese|中文|粤|粤/i.test(v.lang + v.name))
+      if (voices.length) utter.voice = voices[0]
+      synth.cancel()
+      synth.speak(utter)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export const audioEngine = new AudioEngine()
