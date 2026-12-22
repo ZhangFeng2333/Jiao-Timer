@@ -609,6 +609,29 @@ export function clearAllData(): void {
   showToast('本机资料已清除')
 }
 
+/** 一键修复声音：强制打开全部声音开关 + 解锁音频 + 立即响一声滴答 */
+export function fixAudioNow(): void {
+  saveSettings({ soundEnabled: true, sfxEnabled: true, speechEnabled: true, countdownEnabled: true })
+  audioEngine.unlock()
+  window.setTimeout(() => {
+    audioEngine.playSfx('tick')
+    logAudio('一键修复：已打开全部开关并发出一声滴答')
+  }, 260)
+  showToast('已打开全部声音开关，并播放一声滴答')
+}
+
+/** 声音开关摘要（训练页常驻显示） */
+export function audioStateSummary(): string {
+  const s = state.settings
+  return '音效' + (s.sfxEnabled ? '开' : '关') + ' · 语音' + (s.speechEnabled ? '开' : '关') + ' · 倒数' + (s.countdownEnabled ? '开' : '关')
+}
+
+/** 是否有任意声音开关被关闭 */
+export function anyAudioSwitchOff(): boolean {
+  const s = state.settings
+  return !s.soundEnabled || !s.sfxEnabled || !s.countdownEnabled
+}
+
 /** 设置页诊断用：把一条真实的倒计时播报推过训练同一条路径 */
 export function selfTestCue(): void {
   audioEngine.unlock()

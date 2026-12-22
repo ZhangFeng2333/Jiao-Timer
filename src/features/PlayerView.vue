@@ -16,6 +16,10 @@
       末尾 3 秒倒数已在设置中关闭，训练中不会有滴答声
     </div>
     <div v-if="live.audioNote" class="notice warn">{{ live.audioNote }}</div>
+    <div class="audio-state">
+      <span class="audio-state-text" :class="{ bad: switchesOff }">{{ audioSummary }}</span>
+      <button v-if="switchesOff" class="fix-btn" @click="fixAudioNow">一键修复声音</button>
+    </div>
 
     <div class="p-main">
       <div class="phase-tag">
@@ -87,6 +91,9 @@ import { computed } from 'vue'
 import {
   state,
   togglePause,
+  fixAudioNow,
+  audioStateSummary,
+  anyAudioSwitchOff,
   skipPhase,
   restartPhase,
   cancelWorkout,
@@ -134,6 +141,9 @@ const progressPct = computed(() => {
   if (!live.totalMs) return 0
   return Math.max(0, Math.min(100, (live.elapsedMs / live.totalMs) * 100))
 })
+
+const audioSummary = computed(() => audioStateSummary())
+const switchesOff = computed(() => anyAudioSwitchOff())
 
 const soundIcon = computed(() => {
   const s = state.settings
@@ -222,6 +232,35 @@ function leave() {
 
 .audio-flag {
   font-size: 16px;
+}
+
+.audio-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.audio-state-text {
+  font-size: 11px;
+  opacity: 0.72;
+  letter-spacing: 0.3px;
+}
+
+.audio-state-text.bad {
+  opacity: 1;
+  color: var(--tp-danger);
+  font-weight: 700;
+}
+
+.fix-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tp-danger);
+  color: var(--tp-stage-text-light);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .notice {

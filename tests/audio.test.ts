@@ -165,6 +165,22 @@ describe('声音事件 → 语音任务映射', () => {
     expect(Math.max(...cancel.map((t) => t.gain))).toBeLessThanOrEqual(0.3)
   })
 
+  it('凡带音效的提示都是立即发声（有语音提示必有提示音）', () => {
+    const cases: EngineEvent[] = [
+      enter(step('preparation')),
+      enter(step('rest')),
+      { type: 'phase.warn', at: 0, seq: 21, step: step('work'), secondsLeft: 5 },
+      { type: 'phase.countdown', at: 0, seq: 22, step: step('work'), secondsLeft: 2 },
+      { type: 'session.pause', at: 0, seq: 23, step: step('work') },
+      { type: 'session.complete', at: 0, seq: 24 }
+    ]
+    for (const ev of cases) {
+      for (const cue of cueForEvent(ev, ctx('work'))) {
+        if (cue.sfx) expect(cue.immediateSfx).toBe(true)
+      }
+    }
+  })
+
   it('cue id 以事件序号区分，便于去重', () => {
     const a = cueForEvent({ type: 'phase.countdown', at: 0, seq: 11, step: step('work'), secondsLeft: 2 }, ctx('work'))
     const b = cueForEvent({ type: 'phase.countdown', at: 0, seq: 12, step: step('work'), secondsLeft: 2 }, ctx('work'))

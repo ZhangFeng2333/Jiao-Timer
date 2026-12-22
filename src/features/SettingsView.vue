@@ -101,6 +101,9 @@
         <div v-if="!state.audioLog.length" class="tiny">暂无播报记录（开一轮训练后回来看）</div>
       </div>
       <div class="item test-row">
+        <button class="btn btn-primary small" @click="fixAudio">一键修复声音并试响</button>
+      </div>
+      <div class="item test-row">
         <button class="btn btn-ghost small" @click="selfTest">自检播报（训练同路径）</button>
         <button class="btn btn-ghost small" @click="refreshDiag">刷新诊断</button>
       </div>
@@ -110,7 +113,7 @@
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.1.5 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.1.6 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
@@ -120,7 +123,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import NumberField from '../components/NumberField.vue'
-import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast, selfTestCue } from '../store/app'
+import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast, selfTestCue, fixAudioNow } from '../store/app'
 import { audioEngine } from '../audio/audioEngine'
 
 import type { AppSettings } from '../storage/localStore'
@@ -148,6 +151,11 @@ function trySfx() {
 }
 
 const diag = ref(audioEngine.diagnostics())
+
+function fixAudio() {
+  fixAudioNow()
+  refreshDiag()
+}
 
 function selfTest() {
   selfTestCue()

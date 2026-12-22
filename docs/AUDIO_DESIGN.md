@@ -72,8 +72,8 @@
 
 ## 队列与过期规则（src/audio/audioEngine.ts）
 
-0. 倒计时音效例外：`CueItem.immediateSfx = true` 的项，音效在 dispatch 时直接
-   `playSfx()`，不排队、不等待当前语音；对应的数字语音延后 220ms 再入队，
+0. 所有带音效的提示都是 `immediateSfx = true`（由 `cueForEvent` 的 `mk()` 统一设置）：
+   音效在 dispatch 时直接 `playSfx()`，不排队、不等待当前语音；语音延后 220ms 再入队，
    避免与滴答同时起播互相掩蔽。原因：队列里若正在播「仲有五秒」这类长句，
    滴答会被推迟 1~1.5s；同时起播又会让纯低频正弦被语音盖住。
 1. 单通道播放，队列按优先级取出（同优先级保持入队顺序）。

@@ -97,6 +97,8 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
     id: `${ev.seq}:${id}`,
     priority,
     sfx,
+    // 带音效的提示一律「音效立即响、语音稍后跟」：有语音提示的地方一定有提示音
+    immediateSfx: !!sfx,
     clips,
     text: clipsText(clips),
     phaseIndex
@@ -160,9 +162,7 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
       return [mk(`warn${s}`, P.warning, 'warn', clips)]
     }
     case 'phase.countdown': {
-      const cue = mk(`tick${ev.secondsLeft}`, P.tick, 'tick', [`num_${ev.secondsLeft}`])
-      cue.immediateSfx = true
-      return [cue]
+      return [mk(`tick${ev.secondsLeft}`, P.tick, 'tick', [`num_${ev.secondsLeft}`])]
     }
     case 'session.pause':
       return [mk('pause', P.critical, 'pause', ['paused'])]
