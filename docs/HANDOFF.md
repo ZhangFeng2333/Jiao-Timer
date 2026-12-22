@@ -89,6 +89,19 @@
 - 实测：冷却中点击返回 → 首页无“训练进行中”横幅、jt.session 已清除
 - 46 单测通过；提交 81897a1
 
+## 2026-12-22 15:30 追加（0.3.0，新增普通话语音包）
+
+用户真机确认：安卓机 + iPhone 声音正常。
+
+- 片段目录改为 `public/audio/{yue,zh}-{female,male}/`，共 504 个 mp3（3.4MB）
+- 新增 zh-CN 音色：zh-female=XiaoxiaoNeural，zh-male=YunxiNeural；文本表 CLIP_TEXT_ZH
+- 设置新增 `language: yue|zh`（默认 yue），audioEngine 用 `voiceKey = lang-gender` 找片段
+- 设置页新增「语音语言」下拉；训练页摘要行首显示语言
+- 生成脚本支持多语言（scripts/gen-voice.mjs TEXTS/VOICES），trim 脚本支持目录过滤
+- 注意：edge-tts 并发 8 时会偶发 0 字节文件，脚本已按 size<800 重试；批量生成后要检查 `find -size -2k`
+- 实测：切普通话后 preload 走 zh-female，诊断日志显示「[prepare] 准备训练」
+- 46 单测通过；提交见下
+
 ## Current objective
 
 Stage A（Web）已实现并通过自动化测试与前台人工脚本验证，等待**用户人工测试**；

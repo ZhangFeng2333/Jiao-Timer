@@ -12,7 +12,8 @@ function num(n) {
   return DIGITS[tens] + '十' + (rest ? DIGITS[rest] : '')
 }
 
-const PHRASES = {
+// 同一批 key，两种语言各自的文本（粤语书面语 / 普通话）
+const PHRASES_YUE = {
   prep_start: '準備訓練',
   prep_5: '五秒後開始',
   session_start: '訓練開始',
@@ -41,22 +42,58 @@ const PHRASES = {
   unit_minute: '分鐘'
 }
 
-const clips = { ...PHRASES }
-for (let i = 1; i <= 60; i++) clips['num_' + i] = num(i)
-for (let i = 1; i <= 20; i++) clips['group_' + i] = '第' + num(i) + '組'
-for (let i = 1; i <= 20; i++) clips['round_' + i] = '第' + num(i) + '輪'
+const PHRASES_ZH = {
+  prep_start: '准备训练',
+  prep_5: '五秒后开始',
+  session_start: '训练开始',
+  warmup_start: '开始热身',
+  rest_start: '开始休息',
+  rest_end: '休息结束',
+  cycle_rest_start: '组间休息',
+  cycle_rest_end: '组间休息结束',
+  cooldown_start: '所有组已完成，进入冷却阶段',
+  workout_complete: '训练完成，全部结束',
+  paused: '已暂停',
+  resumed: '继续训练',
+  cancelled: '训练已取消',
+  skipped: '已跳过',
+  rem_5: '还有五秒',
+  rem_10: '还有十秒',
+  rem_15: '还有十五秒',
+  rem_20: '还有二十秒',
+  rem_30: '还有三十秒',
+  word_start: '开始',
+  word_complete: '完成',
+  word_work: '运动',
+  word_rest: '休息',
+  word_cooldown: '冷却',
+  unit_second: '秒',
+  unit_minute: '分钟'
+}
+
+function buildClips(phrases, lang) {
+  const clips = { ...phrases }
+  for (let i = 1; i <= 60; i++) clips['num_' + i] = num(i)
+  for (let i = 1; i <= 20; i++) clips['group_' + i] = (lang === 'yue' ? '第' + num(i) + '組' : '第' + num(i) + '组')
+  for (let i = 1; i <= 20; i++) clips['round_' + i] = (lang === 'yue' ? '第' + num(i) + '輪' : '第' + num(i) + '轮')
+  return clips
+}
+
+const TEXTS = { yue: buildClips(PHRASES_YUE, 'yue'), zh: buildClips(PHRASES_ZH, 'zh') }
 
 const VOICES = {
-  female: process.env.VOICE_FEMALE || 'zh-HK-HiuGaaiNeural',
-  male: process.env.VOICE_MALE || 'zh-HK-WanLungNeural'
+  'yue-female': process.env.VOICE_YUE_FEMALE || 'zh-HK-HiuGaaiNeural',
+  'yue-male': process.env.VOICE_YUE_MALE || 'zh-HK-WanLungNeural',
+  'zh-female': process.env.VOICE_ZH_FEMALE || 'zh-CN-XiaoxiaoNeural',
+  'zh-male': process.env.VOICE_ZH_MALE || 'zh-CN-YunxiNeural'
 }
 
 const outRoot = path.resolve('public/audio')
 const only = process.argv.slice(2)
 
-function synth(voice, text, out) {
+function synth(voice, text, out, rate) {
   return new Promise((resolve) => {
-    const args = ['--voice', voice, '--text', text, '--write-media', out, '--rate=+6%']
+    const args = ['--voice', voice, '--text', text, '--write-media', out, '--rate=' + (rate || '+6%')]
     const p = spawn('edge-tts', args, { stdio: ['ignore', 'ignore', 'pipe'], shell: true })
     let err = ''
     p.stderr.on('data', (d) => (err += d.toString()))
@@ -66,17 +103,19 @@ function synth(voice, text, out) {
 
 async function run() {
   const jobs = []
-  for (const [gender, voice] of Object.entries(VOICES)) {
-    const dir = path.join(outRoot, gender)
+  for (const [voiceKey, voice] of Object.entries(VOICES)) {
+    const lang = voiceKey.split('-')[0]
+    const texts = TEXTS[lang]
+    const dir = path.join(outRoot, voiceKey)
     await mkdir(dir, { recursive: true })
-    for (const [key, text] of Object.entries(clips)) {
+    for (const [key, text] of Object.entries(texts)) {
       if (only.length && !only.includes(key)) continue
       const out = path.join(dir, key + '.mp3')
       if (existsSync(out)) {
         const st = await stat(out)
         if (st.size > 800) continue
       }
-      jobs.push({ gender, voice, key, text, out })
+      jobs.push({ voiceKey, voice, key, text, out })
     }
   }
   console.log('待生成片段：', jobs.length)
@@ -90,17 +129,16 @@ async function run() {
       const res = await synth(job.voice, job.text, job.out)
       done++
       if (res.code !== 0) failed.push(job)
-      else if (done % 20 === 0) console.log('进度', done + '/' + jobs.length)
+      else if (done % 50 === 0) console.log('进度', done + '/' + jobs.length)
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
-  if (failed.length) {
-    console.log('失败片段：', failed.length, failed.slice(0, 5).map((f) => f.key))
-  }
+  if (failed.length) console.log('失败片段：', failed.length, failed.slice(0, 5).map((f) => f.voiceKey + '/' + f.key))
+
   const manifest = { generatedAt: new Date().toISOString(), voices: {} }
-  for (const gender of Object.keys(VOICES)) manifest.voices[gender] = Object.keys(clips)
+  for (const voiceKey of Object.keys(VOICES)) manifest.voices[voiceKey] = Object.keys(TEXTS[voiceKey.split('-')[0]])
   await writeFile(path.join(outRoot, 'manifest.json'), JSON.stringify(manifest, null, 2))
-  console.log('manifest 已写入，共', Object.keys(clips).length, '个片段 x', Object.keys(VOICES).length, '个音色')
+  console.log('manifest 已写入：', Object.keys(VOICES).map((k) => k + '=' + Object.keys(TEXTS[k.split('-')[0]]).length).join(', '))
 }
 
 run()

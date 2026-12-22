@@ -29,8 +29,10 @@ export interface CueItem {
   phaseIndex: number
 }
 
+export type VoiceLanguage = 'yue' | 'zh'
+
 /** 粤语短句音频片段表（key → 粤语文本） */
-export const CLIP_TEXT: Record<string, string> = {
+export const CLIP_TEXT_YUE: Record<string, string> = {
   prep_start: '準備訓練',
   prep_5: '五秒後開始',
   session_start: '訓練開始',
@@ -59,11 +61,45 @@ export const CLIP_TEXT: Record<string, string> = {
   unit_minute: '分鐘'
 }
 
-export function clipText(clip: string): string {
-  if (CLIP_TEXT[clip]) return CLIP_TEXT[clip]
-  if (clip.startsWith('num_')) return cantoneseNumber(Number(clip.slice(4)))
-  if (clip.startsWith('group_')) return `第${cantoneseNumber(Number(clip.slice(6)))}組`
-  if (clip.startsWith('round_')) return `第${cantoneseNumber(Number(clip.slice(6)))}輪`
+/** 普通话短句音频片段表（同一批 key） */
+export const CLIP_TEXT_ZH: Record<string, string> = {
+  prep_start: '准备训练',
+  prep_5: '五秒后开始',
+  session_start: '训练开始',
+  warmup_start: '开始热身',
+  rest_start: '开始休息',
+  rest_end: '休息结束',
+  cycle_rest_start: '组间休息',
+  cycle_rest_end: '组间休息结束',
+  cooldown_start: '所有组已完成，进入冷却阶段',
+  workout_complete: '训练完成，全部结束',
+  paused: '已暂停',
+  resumed: '继续训练',
+  cancelled: '训练已取消',
+  skipped: '已跳过',
+  rem_5: '还有五秒',
+  rem_10: '还有十秒',
+  rem_15: '还有十五秒',
+  rem_20: '还有二十秒',
+  rem_30: '还有三十秒',
+  word_start: '开始',
+  word_complete: '完成',
+  word_work: '运动',
+  word_rest: '休息',
+  word_cooldown: '冷却',
+  unit_second: '秒',
+  unit_minute: '分钟'
+}
+
+export const CLIP_TEXT = CLIP_TEXT_YUE
+
+export function clipText(clip: string, lang: VoiceLanguage = 'yue'): string {
+  const table = lang === 'zh' ? CLIP_TEXT_ZH : CLIP_TEXT_YUE
+  if (table[clip]) return table[clip]
+  const n = Number(clip.split('_')[1])
+  if (clip.startsWith('num_')) return cantoneseNumber(n)
+  if (clip.startsWith('group_')) return lang === 'zh' ? `第${cantoneseNumber(n)}组` : `第${cantoneseNumber(n)}組`
+  if (clip.startsWith('round_')) return lang === 'zh' ? `第${cantoneseNumber(n)}轮` : `第${cantoneseNumber(n)}輪`
   return ''
 }
 
@@ -75,8 +111,8 @@ export function roundClip(n: number): string | null {
   return n >= 1 && n <= 20 ? `round_${n}` : null
 }
 
-function clipsText(clips: string[]): string {
-  return clips.map(clipText).join('，')
+function clipsText(clips: string[], lang: VoiceLanguage): string {
+  return clips.map((c) => clipText(c, lang)).join('，')
 }
 
 const P = { critical: 0, important: 1, warning: 2, tick: 3, second: 4 }
@@ -86,6 +122,7 @@ export interface CueContext {
   hasPrepOrWarmup: boolean
   prevKind: string | null
   detailed: boolean
+  lang?: VoiceLanguage
 }
 
 /**
@@ -101,7 +138,7 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
     // 带音效的提示一律「音效立即响、语音稍后跟」：有语音提示的地方一定有提示音
     immediateSfx: !!sfx,
     clips,
-    text: clipsText(clips),
+    text: clipsText(clips, ctx.lang || 'yue'),
     phaseIndex
   })
 
@@ -155,7 +192,7 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
     case 'phase.warn': {
       const s = ev.secondsLeft
       const phrase = `rem_${s}`
-      const clips = CLIP_TEXT[phrase]
+      const clips = CLIP_TEXT_YUE[phrase]
         ? ctx.detailed || s === 5 || s === 10
           ? [phrase]
           : [`num_${s}`, 'unit_second']

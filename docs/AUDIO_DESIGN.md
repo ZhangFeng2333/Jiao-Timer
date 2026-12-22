@@ -24,10 +24,15 @@
 | skip | 三角波 700Hz 单响 | 跳过 |
 | cancel | 440→220Hz 下行 | 取消 |
 
-## 粤语语音片段（预生成，public/audio/{female,male}/*.mp3）
+## 语音片段（预生成）
 
-124~126 个 key：26 短句 + num_1..60 + group_1..20 + round_1..20。
-文本（粤语书面语，见 src/core/voices.ts CLIP_TEXT）：
+四套音色：`yue-female`(zh-HK-HiuGaaiNeural) / `yue-male`(zh-HK-WanLungNeural) /
+`zh-female`(zh-CN-XiaoxiaoNeural) / `zh-male`(zh-CN-YunxiNeural)，
+目录 `public/audio/{yue,zh}-{female,male}/*.mp3`，每套 126 个 key，共 504 个（约 3.4MB）。
+
+126 个 key：26 短句 + num_1..60 + group_1..20 + round_1..20。
+两种语言的 key 完全相同，只有文本不同（粤语表 CLIP_TEXT_YUE / 普通话表 CLIP_TEXT_ZH，
+见 src/core/voices.ts）。粤语文本示例：
 
 准备训练 / 五秒后开始 / 训练开始 / 开始热身 / 开始休息 / 休息结束 / 组间休息 /
 组间休息结束 / 所有组已完成，进入冷却阶段 / 训练完成，全部结束 / 已暂停 / 继续训练 /

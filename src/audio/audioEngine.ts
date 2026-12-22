@@ -8,6 +8,7 @@ export interface AudioSettings {
 }
 
 export type VoiceGender = 'female' | 'male'
+export type VoiceLanguage = 'yue' | 'zh'
 
 export interface ClipManifest {
   voices: Record<string, string[]>
@@ -28,6 +29,7 @@ export class AudioEngine {
   private queue: CueItem[] = []
   private playing: PlayingEntry | null = null
   private voice: VoiceGender = 'female'
+  private language: VoiceLanguage = 'yue'
   private settings: AudioSettings = { soundEnabled: true, sfxEnabled: true, speechEnabled: true }
   private preloaded = false
   private silentAudio: HTMLAudioElement | null = null
@@ -46,9 +48,25 @@ export class AudioEngine {
   setVoice(v: VoiceGender): void {
     if (this.voice === v) return
     this.voice = v
+    this.resetBuffers()
+  }
+
+  setLanguage(lang: VoiceLanguage): void {
+    if (this.language === lang) return
+    this.language = lang
+    this.resetBuffers()
+  }
+
+  private resetBuffers(): void {
     this.buffers.clear()
+    this.loading.clear()
     this.preloaded = false
-    void this.preload()
+    if (this.ctx && this.ctx.state === 'running') void this.preload()
+  }
+
+  /** 片段目录名：yue-female / yue-male / zh-female / zh-male */
+  private voiceKey(): string {
+    return this.language + '-' + this.voice
   }
 
   async init(manifestUrl = '/audio/manifest.json'): Promise<void> {
@@ -156,7 +174,7 @@ export class AudioEngine {
       currentTime: ctx ? Math.round(ctx.currentTime * 10) / 10 : 0,
       manifestOk: this.ready,
       decoded: this.buffers.size,
-      voice: this.voice,
+      voice: this.voiceKey(),
       queue: this.queue.length,
       playing: this.playing ? this.playing.item.text : null,
       mediaUnlocked: this.mediaUnlocked,
@@ -179,21 +197,21 @@ export class AudioEngine {
   }
 
   private clipUrl(key: string): string | null {
-    const list = this.manifest[this.voice] || []
+    const list = this.manifest[this.voiceKey()] || []
     if (!list.includes(key)) return null
-    return '/audio/' + this.voice + '/' + key + '.mp3'
+    return '/audio/' + this.voiceKey() + '/' + key + '.mp3'
   }
 
   /** 片段是否全部存在于当前音色的片段清单中 */
   hasClips(clips: string[]): boolean {
-    const list = this.manifest[this.voice] || []
+    const list = this.manifest[this.voiceKey()] || []
     return clips.length > 0 && clips.every((k) => list.includes(k))
   }
 
   async preload(): Promise<void> {
     if (this.preloaded || !this.ctx) return
     this.preloaded = true
-    const keys = [...(this.manifest[this.voice] || [])]
+    const keys = [...(this.manifest[this.voiceKey()] || [])]
     let cursor = 0
     const worker = async () => {
       while (cursor < keys.length) {

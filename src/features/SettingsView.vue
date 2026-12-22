@@ -16,7 +16,7 @@
         <input type="checkbox" :checked="s.sfxEnabled" @change="onToggle('sfxEnabled', $event)" />
       </label>
       <label class="item">
-        <span>语音播报（粤语）</span>
+        <span>语音播报</span>
         <input type="checkbox" :checked="s.speechEnabled" @change="onToggle('speechEnabled', $event)" />
       </label>
       <label class="item">
@@ -37,6 +37,13 @@
           <option value="minimal">精简（只报阶段）</option>
           <option value="standard">标准（预设）</option>
           <option value="detailed">详细（更多提醒）</option>
+        </select>
+      </label>
+      <label class="item">
+        <span>语音语言</span>
+        <select class="select" :value="s.language" @change="onLanguage">
+          <option value="yue">粤语</option>
+          <option value="zh">普通话</option>
         </select>
       </label>
       <label class="item">
@@ -125,8 +132,8 @@
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.2.1 · Stage A (Web 第一版)<br />
-      粤语语音为本机预生成的音频片段（离线可播）。<br />
+      Jiao Timer 0.3.0 · Stage A (Web 第一版)<br />
+      语音为预生成的音频片段（粤语/普通话各一套，离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
   </div>
@@ -154,6 +161,11 @@ function onTickEvery(ev: Event) {
 
 function onMode(ev: Event) {
   saveSettings({ speechMode: (ev.target as HTMLSelectElement).value as AppSettings['speechMode'] })
+}
+
+function onLanguage(ev: Event) {
+  audioEngine.unlock()
+  saveSettings({ language: (ev.target as HTMLSelectElement).value as AppSettings['language'] })
 }
 
 function onVoice(ev: Event) {

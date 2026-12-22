@@ -19,21 +19,23 @@ Node >= 20，pnpm 11。
 - 阶段：Preparation、Warm-up（可选）、Work、Rest、Round、Cycle、Cycle Rest、Cooldown、Completed
 - 计时引擎：基于时间戳的阶段边界（非装饰性递减计数器），暂停冻结剩余时间，后台恢复重算
 - 控制：开始 / 暂停 / 继续 / 跳过 / 重来本阶段 / 结束训练
-- 声音：Web Audio 原创合成音效（13 种）+ 粤语音频片段播报（252 个预生成 mp3，离线可播）
+- 声音：Web Audio 原创合成音效 + 预生成语音片段（粤语/普通话 × 女声/男声，共 504 个 mp3，离线可播）
+- 每秒滴答：运动阶段每秒一声，可选关闭/仅运动/全程
 - 设置：总声音 / 音效 / 语音 / 最后 3 秒倒数 独立开关；播报模式（精简/标准/详细）；音色（女声/男声）；训练预设值；振动；Wake Lock；JSON 导出导入；清除数据
 - 训练记录：最近 100 条（完成 / 中途结束）
 - 语言：界面简体中文，语音播报为粤语
 
 ## 语音片段
 
-语音为**预生成音频片段**（edge-tts，zh-HK-HiuGaaiNeural 女声 / zh-HK-WanLungNeural 男声），
-存放在 `public/audio/{female,male}/*.mp3`，运行时由 Web Audio 解码播放，不需要联网。
+语音为**预生成音频片段**（edge-tts；粤语 zh-HK-HiuGaaiNeural / zh-HK-WanLungNeural，
+普通话 zh-CN-XiaoxiaoNeural / zh-CN-YunxiNeural），存放在 `public/audio/{yue,zh}-{female,male}/*.mp3`，
+运行时由 Web Audio 解码播放，不需要联网。设置里可切换语言与音色。
 
 重新生成（需要本机装好 edge-tts 与 ffmpeg）：
 
     pnpm gen:voice
 
-片段表见 `scripts/gen-voice.mjs`（126 个 key × 2 音色），映射规则见 `src/core/voices.ts`。
+片段表见 `scripts/gen-voice.mjs`（126 个 key × 4 套音色），映射规则见 `src/core/voices.ts`。
 
 ## 目录
 

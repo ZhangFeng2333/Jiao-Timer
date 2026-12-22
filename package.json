@@ -1,7 +1,7 @@
 {
   "name": "jiao-timer",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Jiao Timer - 私人间歇训练计时器（Timer Plus 参考，Web 第一版）",
   "scripts": {

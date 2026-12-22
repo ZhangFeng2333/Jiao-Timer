@@ -154,7 +154,13 @@ function playSyncCue(): void {
       skippedPhases: 0,
       remainingMs: engine.remainingMs()
     },
-    { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: state.settings.speechMode === 'detailed' }
+    {
+      firstStep: false,
+      hasPrepOrWarmup: false,
+      prevKind: null,
+      detailed: state.settings.speechMode === 'detailed',
+      lang: state.settings.language || 'yue'
+    }
   )
   for (const cue of cues) dispatchCue(cue)
 }
@@ -166,6 +172,7 @@ function applyAudioSettings(): void {
     sfxEnabled: s.sfxEnabled,
     speechEnabled: s.speechEnabled
   })
+  audioEngine.setLanguage(s.language || 'yue')
   audioEngine.setVoice(s.voice)
 }
 
@@ -322,7 +329,8 @@ function handleEvents(events: EngineEvent[]): void {
       firstStep: 'step' in ev ? ev.step.index === 0 : false,
       hasPrepOrWarmup: false,
       prevKind: lastKind,
-      detailed: state.settings.speechMode === 'detailed'
+      detailed: state.settings.speechMode === 'detailed',
+      lang: state.settings.language || 'yue'
     }
     for (const cue of cueForEvent(ev, ctx)) dispatchCue(cue)
     if (ev.type === 'phase.enter') lastKind = ev.step.kind
@@ -632,7 +640,8 @@ export function audioStateSummary(): string {
   const s = state.settings
   const tickLabel = s.tickEvery === 'off' ? '关' : s.tickEvery === 'all' ? '全程' : '运动'
   return (
-    '音效' + (s.sfxEnabled ? '开' : '关') +
+    (s.language === 'zh' ? '普通话' : '粤语') +
+    ' · 音效' + (s.sfxEnabled ? '开' : '关') +
     ' · 语音' + (s.speechEnabled ? '开' : '关') +
     ' · 倒数' + (s.countdownEnabled ? '开' : '关') +
     ' · 每秒滴答' + tickLabel
@@ -651,7 +660,7 @@ export function selfTestCue(): void {
   const step = { index: 0, kind: 'work' as const, durationMs: 3000, cycle: 1, round: 1, totalCycles: 1, totalRounds: 1 }
   const cues = cueForEvent(
     { type: 'phase.countdown', at: Date.now(), seq: 9000000 + Math.floor(Math.random() * 1000), step, secondsLeft: 3 },
-    { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: false }
+    { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: false, lang: state.settings.language || 'yue' }
   )
   for (const cue of cues) dispatchCue(cue)
   showToast('已按训练路径发出一条倒计时滴答')

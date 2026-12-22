@@ -31,8 +31,13 @@ async function trimFile(file) {
 
 const root = path.resolve('public/audio')
 let files = []
-for (const gender of ['female', 'male']) {
-  const dir = path.join(root, gender)
+const onlyDirs = process.argv.slice(2)
+const dirs = (await readdir(root, { withFileTypes: true }))
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .filter((n) => !onlyDirs.length || onlyDirs.includes(n))
+for (const sub of dirs) {
+  const dir = path.join(root, sub)
   const list = (await readdir(dir)).filter((f) => f.endsWith('.mp3') && !f.includes('.trim.'))
   for (const f of list) files.push(path.join(dir, f))
 }
