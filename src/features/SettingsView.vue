@@ -87,6 +87,11 @@
           {{ s.soundEnabled ? '开' : '关' }} / {{ s.sfxEnabled ? '开' : '关' }} / {{ s.speechEnabled ? '开' : '关' }}
         </b>
       </div>
+      <div class="item">
+        <span>倒数开关 / 播报模式</span>
+        <b class="mono" :class="{ bad: !s.countdownEnabled }">{{ s.countdownEnabled ? '开' : '关' }} / {{ s.speechMode }}</b>
+      </div>
+      <div class="item"><span>设备 / 媒体会话解锁</span><b class="mono">{{ diag.ua }} / {{ diag.mediaUnlocked ? '已解锁' : '未解锁' }}</b></div>
       <div class="item"><span>音频上下文</span><b class="mono">{{ diag.ctxState }}</b></div>
       <div class="item"><span>采样率 / 时钟</span><b class="mono">{{ diag.sampleRate }} / {{ diag.currentTime }}s</b></div>
       <div class="item"><span>片段清单 / 已解码</span><b class="mono">{{ diag.manifestOk ? 'OK' : '失败' }} / {{ diag.decoded }}</b></div>
@@ -96,13 +101,16 @@
         <div v-if="!state.audioLog.length" class="tiny">暂无播报记录（开一轮训练后回来看）</div>
       </div>
       <div class="item test-row">
+        <button class="btn btn-ghost small" @click="selfTest">自检播报（训练同路径）</button>
         <button class="btn btn-ghost small" @click="refreshDiag">刷新诊断</button>
+      </div>
+      <div class="item test-row">
         <a class="btn btn-ghost small" href="/diag.html" target="_blank">打开自检页</a>
       </div>
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.1.4 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.1.5 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
@@ -112,7 +120,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import NumberField from '../components/NumberField.vue'
-import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast } from '../store/app'
+import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast, selfTestCue } from '../store/app'
 import { audioEngine } from '../audio/audioEngine'
 
 import type { AppSettings } from '../storage/localStore'
@@ -140,6 +148,11 @@ function trySfx() {
 }
 
 const diag = ref(audioEngine.diagnostics())
+
+function selfTest() {
+  selfTestCue()
+  refreshDiag()
+}
 
 function refreshDiag() {
   diag.value = audioEngine.diagnostics()

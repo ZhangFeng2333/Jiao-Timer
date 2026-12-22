@@ -30,6 +30,8 @@ export class AudioEngine {
   private voice: VoiceGender = 'female'
   private settings: AudioSettings = { soundEnabled: true, sfxEnabled: true, speechEnabled: true }
   private preloaded = false
+  private silentAudio: HTMLAudioElement | null = null
+  private mediaUnlocked = false
   ready = false
   unavailableReason: string | null = null
 
@@ -79,12 +81,46 @@ export class AudioEngine {
         })
       }
       if (this.ctx.state !== 'running') void this.ctx.resume()
+      this.unlockMediaSession()
       if (!this.preloaded) void this.preload()
       return true
     } catch {
       this.unavailableReason = '音频初始化失败'
       return false
     }
+  }
+
+  /**
+   * iOS Safari：Web Audio 走的是 ambient 类音频会话，被静音拨片/部分系统策略直接静音。
+   * 在用户手势里播放一个极短的静音 <audio> 元素，可以把音频会话切到 playback 类，
+   * 之后 Web Audio（振荡器 + 解码片段）才能正常出声。桌面浏览器无副作用。
+   */
+  private unlockMediaSession(): void {
+    try {
+      if (!this.silentAudio) {
+        const a = document.createElement('audio')
+        a.setAttribute('playsinline', 'true')
+        a.preload = 'auto'
+        a.src = '/audio/silence.mp3'
+        a.volume = 0.01
+        this.silentAudio = a
+      }
+      const p = this.silentAudio.play()
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          this.mediaUnlocked = true
+        }).catch(() => {
+          this.mediaUnlocked = false
+        })
+      }
+    } catch {
+      /* 平台不支持则忽略 */
+    }
+  }
+
+  /** 必须由用户手势触发的解锁（某些 iOS 版本首次手势后仍需补一次） */
+  mediaSessionUnlocked(): boolean {
+    return this.mediaUnlocked
   }
 
   /** 确保上下文在运行：iOS 切后台/来电/静音后 state 会变成 suspended 或 interrupted */
@@ -110,6 +146,8 @@ export class AudioEngine {
     voice: string
     queue: number
     playing: string | null
+    mediaUnlocked: boolean
+    ua: string
   } {
     const ctx = this.ctx
     return {
@@ -120,7 +158,9 @@ export class AudioEngine {
       decoded: this.buffers.size,
       voice: this.voice,
       queue: this.queue.length,
-      playing: this.playing ? this.playing.item.text : null
+      playing: this.playing ? this.playing.item.text : null,
+      mediaUnlocked: this.mediaUnlocked,
+      ua: navigator.userAgent.includes('iPhone') ? 'iPhone' : navigator.userAgent.includes('Android') ? 'Android' : 'Desktop'
     }
   }
 
@@ -215,27 +255,22 @@ export class AudioEngine {
 
   playSfx(name: SfxName): void {
     if (!this.settings.soundEnabled || !this.settings.sfxEnabled) return
-    const ctx = this.ctx
-    if (!ctx) return
-    if (ctx.state !== 'running') {
-      // iOS 挂起状态下 currentTime 不走，直接排程会被丢弃：先恢复，稍后再响
-      void ctx.resume()
-      window.setTimeout(() => {
-        if (this.ctx && this.ctx.state === 'running') {
-          try {
-            scheduleSfx(this.ctx, name)
-          } catch {
-            /* ignore */
-          }
+    // 上下文挂起时逐次重试（iOS 常需要几百毫秒才真正 running），不再丢掉声音
+    const tryPlay = (attempt: number) => {
+      const ctx = this.ctx
+      if (!ctx) return
+      if (ctx.state === 'running') {
+        try {
+          scheduleSfx(ctx, name)
+        } catch {
+          /* 音效失败不影响训练流程 */
         }
-      }, 90)
-      return
+        return
+      }
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') void ctx.resume()
+      if (attempt < 6) window.setTimeout(() => tryPlay(attempt + 1), 90)
     }
-    try {
-      scheduleSfx(ctx, name)
-    } catch {
-      /* 音效失败不影响训练流程 */
-    }
+    tryPlay(0)
   }
 
   testSfx(name: SfxName): void {

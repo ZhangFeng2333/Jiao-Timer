@@ -11,7 +11,10 @@
     <div v-if="state.settings.soundEnabled && !state.settings.sfxEnabled" class="notice warn">
       提示音效已在设置中关闭，倒计时滴答不会响
     </div>
-    <div v-if="!state.settings.soundEnabled" class="notice warn">总声音已关闭</div>
+    <div v-if="!state.settings.soundEnabled" class="notice warn">总声音已关闭（设置 → 声音）</div>
+    <div v-if="!state.settings.countdownEnabled" class="notice warn">
+      末尾 3 秒倒数已在设置中关闭，训练中不会有滴答声
+    </div>
     <div v-if="live.audioNote" class="notice warn">{{ live.audioNote }}</div>
 
     <div class="p-main">

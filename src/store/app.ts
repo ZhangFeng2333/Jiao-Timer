@@ -119,14 +119,23 @@ export function initApp(): void {
  *  用户任意一次点击/按键后解锁音频，并补播一次当前阶段同步播报。 */
 function attachGestureUnlock(): void {
   const events = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'] as const
+  let lastKick = 0
   const handler = () => {
+    const now = Date.now()
+    if (now - lastKick < 400) return
+    lastKick = now
+    const wasRunning = audioEngine.diagnostics().ctxState === 'running'
     const ok = audioEngine.unlock()
     if (!ok) return
-    for (const ev of events) window.removeEventListener(ev, handler, true)
-    state.audioHint = ''
     window.setTimeout(() => {
-      if (engine && engine.isActive) playSyncCue()
-    }, 150)
+      const running = audioEngine.diagnostics().ctxState === 'running'
+      if (!running) {
+        if (state.settings.soundEnabled) state.audioHint = '点一下屏幕任意处启用声音（浏览器限制）'
+        return
+      }
+      state.audioHint = ''
+      if (!wasRunning && engine && engine.isActive) playSyncCue()
+    }, 260)
   }
   for (const ev of events) window.addEventListener(ev, handler, true)
 }
@@ -377,6 +386,14 @@ function startLoop(): void {
       handleEvents(engine.takeEvents())
     }
     updateLive()
+    if (engine.isActive) {
+      const running = audioEngine.diagnostics().ctxState === 'running'
+      if (state.settings.soundEnabled && !running && !state.audioHint) {
+        state.audioHint = '点一下屏幕任意处启用声音（浏览器限制）'
+      } else if (running && state.audioHint && state.audioHint.startsWith('点一下屏幕')) {
+        state.audioHint = ''
+      }
+    }
     if (engine.isActive && Date.now() - lastPersist > 700) persistNow()
   }, 120)
 }
@@ -590,6 +607,18 @@ export function clearAllData(): void {
   localStore.saveSettings(state.settings)
   applyAudioSettings()
   showToast('本机资料已清除')
+}
+
+/** 设置页诊断用：把一条真实的倒计时播报推过训练同一条路径 */
+export function selfTestCue(): void {
+  audioEngine.unlock()
+  const step = { index: 0, kind: 'work' as const, durationMs: 3000, cycle: 1, round: 1, totalCycles: 1, totalRounds: 1 }
+  const cues = cueForEvent(
+    { type: 'phase.countdown', at: Date.now(), seq: 9000000 + Math.floor(Math.random() * 1000), step, secondsLeft: 3 },
+    { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: false }
+  )
+  for (const cue of cues) dispatchCue(cue)
+  showToast('已按训练路径发出一条倒计时滴答')
 }
 
 export function previewSequences(plan: WorkoutPlan) {
