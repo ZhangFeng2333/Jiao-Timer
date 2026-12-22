@@ -167,6 +167,67 @@ describe('计时引擎与状态机', () => {
     expect(ticks).toEqual([3, 2, 1])
   })
 
+  it('运动阶段每秒滴答：从开始数到剩 4 秒，最后 3 秒交给加强倒计时提示音', () => {
+    const clock = new FakeClock()
+    const plan = makePlan({ preparationSeconds: 0, workSeconds: 8, restSeconds: 0, roundsPerCycle: 1, cycles: 1, cycleRestSeconds: 0, cooldownSeconds: 0 })
+    const engine = new WorkoutEngine(plan, clock, { ...CUE_CONFIG.standard, tickEvery: 'work' })
+    engine.start()
+    engine.takeEvents()
+    const ticks: number[] = []
+    for (let i = 0; i < 8; i++) {
+      clock.advance(1000)
+      engine.tick()
+      for (const e of engine.takeEvents()) if (e.type === 'phase.tick') ticks.push(e.secondsLeft)
+    }
+    expect(ticks).toEqual([7, 6, 5, 4])
+  })
+
+  it('每秒滴答默认只作用于运动阶段，准备/休息阶段不响', () => {
+    const clock = new FakeClock()
+    const plan = makePlan({ preparationSeconds: 3, workSeconds: 5, restSeconds: 3, roundsPerCycle: 2, cycles: 1, cycleRestSeconds: 0, cooldownSeconds: 0 })
+    const engine = new WorkoutEngine(plan, clock, { ...CUE_CONFIG.standard, tickEvery: 'work' })
+    engine.start()
+    engine.takeEvents()
+    const byKind: Record<string, number> = {}
+    for (let i = 0; i < 19; i++) {
+      clock.advance(1000)
+      engine.tick()
+      for (const e of engine.takeEvents()) {
+        if (e.type === 'phase.tick') byKind[e.step.kind] = (byKind[e.step.kind] || 0) + 1
+      }
+    }
+    expect(byKind.preparation || 0).toBe(0)
+    expect(byKind.rest || 0).toBe(0)
+    expect(byKind.work).toBeGreaterThan(0)
+  })
+
+  it('tickEvery=all 时休息阶段也每秒滴答；off 时全程不滴答', () => {
+    const clockA = new FakeClock()
+    const plan = makePlan({ preparationSeconds: 0, workSeconds: 5, restSeconds: 5, roundsPerCycle: 2, cycles: 1, cycleRestSeconds: 0, cooldownSeconds: 0 })
+    const a = new WorkoutEngine(plan, clockA, { ...CUE_CONFIG.standard, tickEvery: 'all' })
+    a.start()
+    a.takeEvents()
+    let restTicks = 0
+    for (let i = 0; i < 15; i++) {
+      clockA.advance(1000)
+      a.tick()
+      for (const e of a.takeEvents()) if (e.type === 'phase.tick' && e.step.kind === 'rest') restTicks += 1
+    }
+    expect(restTicks).toBeGreaterThan(0)
+
+    const clockB = new FakeClock()
+    const b = new WorkoutEngine(plan, clockB, { ...CUE_CONFIG.standard, tickEvery: 'off' })
+    b.start()
+    b.takeEvents()
+    let any = 0
+    for (let i = 0; i < 15; i++) {
+      clockB.advance(1000)
+      b.tick()
+      for (const e of b.takeEvents()) if (e.type === 'phase.tick') any += 1
+    }
+    expect(any).toBe(0)
+  })
+
   it('快照与恢复：暂停状态可完整还原', () => {
     const { clock, engine } = setup()
     engine.start()

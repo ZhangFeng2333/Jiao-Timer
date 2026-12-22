@@ -51,6 +51,7 @@
 | `phase.enter:cycle-rest` | 进入组间休息 | cycrest | group_N + word_complete + cycle_rest_start + 时长 | P0 |
 | `phase.enter:cooldown` | 进入冷却 | cooldown | cooldown_start，随后单独播报时长 | P0/P1 |
 | `phase.warn` | 剩余 10/5（详细模式 20/15/30） | warn | rem_10 / rem_5（无对应短句时用 num_N + unit_second） | P2 |
+| `phase.tick` | 运动（或全程）每个整秒，剩 > 3 秒 | tick_sec（880Hz 60ms，gain 0.28，立即） | 无 | P4 |
 | `phase.countdown` | 剩余 3/2/1 | tick（**立即发声**，不进队列） | num_3 / num_2 / num_1 | 音效即时 / 语音 P3 |
 | `session.pause` | 用户暂停 | pause | paused | P0 |
 | `session.resume` | 用户继续 | resume | resumed | P0 |
@@ -61,6 +62,13 @@
 | `session.resync` | 页面恢复 / 跨越多个阶段 | 无 | 阶段词 + 剩余时长（一次） | P0 |
 
 关闭语音后只剩音效；关闭音效后只剩语音；两者都关则 `enqueue` 直接返回。
+
+## 每秒滴答（规则）
+
+- 引擎在整秒边界发出 `phase.tick`，`secondsLeft` 为当前剩余整秒。
+- 范围由设置 `tickEvery` 决定：`off` / `work`（默认，仅运动阶段）/ `all`（全程）。
+- 剩余 ≤ 3 秒时不再发 `phase.tick`，改由 `phase.countdown`（加强提示音 + 数字）接管，避免重复。
+- 标签页被节流时，一个 tick 内只补发一次，不会连成一片。
 
 ## 提醒节点裁剪（core/cues.ts）
 

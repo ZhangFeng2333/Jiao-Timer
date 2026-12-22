@@ -34,6 +34,7 @@ export type EngineEvent =
   | { type: 'phase.exit'; at: number; seq: number; step: PhaseStep; reason: 'time' | 'skip'; silent: boolean }
   | { type: 'phase.warn'; at: number; seq: number; step: PhaseStep; secondsLeft: number }
   | { type: 'phase.countdown'; at: number; seq: number; step: PhaseStep; secondsLeft: number }
+  | { type: 'phase.tick'; at: number; seq: number; step: PhaseStep; secondsLeft: number }
   | { type: 'session.pause'; at: number; seq: number; step: PhaseStep }
   | { type: 'session.resume'; at: number; seq: number; step: PhaseStep }
   | { type: 'session.skip'; at: number; seq: number; step: PhaseStep }
@@ -83,6 +84,7 @@ export class WorkoutEngine {
   private _events: EngineEvent[] = []
   private _cues: StepCues = { warn: [], countdown: [] }
   private _fired = new Set<number>()
+  private _lastTickSecond = 0
   private _cueConfig: CueConfig
 
   constructor(plan: WorkoutPlan, clock: Clock, cueConfig: CueConfig = CUE_CONFIG.standard) {
@@ -183,12 +185,14 @@ export class WorkoutEngine {
     this._deadline = now + step.durationMs
     this._cues = computeStepCues(step, this._cueConfig)
     this._fired.clear()
+    this._lastTickSecond = 0
     this.emit({ type: 'phase.enter', at: now, step, resync })
     this._lastUpdatedAt = now
   }
 
   /** 把已经越过的提醒节点标记为已处理，避免恢复/跳变后补播旧倒计时 */
   private markPastCues(now: number): void {
+    this._lastTickSecond = Math.floor(Math.max(0, now - this._phaseEnteredAt) / 1000)
     const remainingSec = Math.max(0, (this._deadline - now) / 1000)
     for (const t of [...this._cues.warn, ...this._cues.countdown]) {
       if (t >= remainingSec) this._fired.add(t)
@@ -227,7 +231,22 @@ export class WorkoutEngine {
       return
     }
 
+    this.emitSecondTick(step, now)
     this.emitDueCues(step, now)
+  }
+
+  /** 运动（或全程）每秒滴答：整秒边界触发，最后 3 秒交给加强版倒计时提示音 */
+  private emitSecondTick(step: PhaseStep, now: number): void {
+    const mode = this._cueConfig.tickEvery
+    const enabled = mode === 'all' || (mode === 'work' && step.kind === 'work')
+    if (!enabled) return
+    const elapsedSec = Math.floor(Math.max(0, now - this._phaseEnteredAt) / 1000)
+    if (elapsedSec <= this._lastTickSecond) return
+    this._lastTickSecond = elapsedSec
+    const remainingSec = Math.round((this._deadline - now) / 1000)
+    if (remainingSec <= 0) return
+    if (remainingSec <= 3) return
+    this.emit({ type: 'phase.tick', step, secondsLeft: remainingSec })
   }
 
   private emitDueCues(step: PhaseStep, now: number): void {
@@ -310,6 +329,7 @@ export class WorkoutEngine {
     if (!step) return
     this._cues = computeStepCues(step, this._cueConfig)
     this._fired.clear()
+    this._lastTickSecond = 0
     if (this._status === 'paused') {
       this._remainingAtPause = step.durationMs
       this._deadline = now + step.durationMs

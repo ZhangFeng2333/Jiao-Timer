@@ -124,6 +124,15 @@ describe('声音事件 → 语音任务映射', () => {
     expect(warn20[0].clips).toEqual(['rem_20'])
   })
 
+  it('每秒滴答只有声音、不播报', () => {
+    const tick = cueForEvent({ type: 'phase.tick', at: 0, seq: 31, step: step('work'), secondsLeft: 17 }, ctx('work'))
+    expect(tick.length).toBe(1)
+    expect(tick[0].sfx).toBe('tick_sec')
+    expect(tick[0].clips).toEqual([])
+    expect(tick[0].immediateSfx).toBe(true)
+    expect(tick[0].priority).toBeGreaterThan(cueForEvent({ type: 'phase.countdown', at: 0, seq: 32, step: step('work'), secondsLeft: 3 }, ctx('work'))[0].priority)
+  })
+
   it('最后 3 秒：滴答音 + 数字', () => {
     const tick = cueForEvent({ type: 'phase.countdown', at: 0, seq: 5, step: step('work'), secondsLeft: 3 }, ctx('work'))
     expect(tick[0].sfx).toBe('tick')

@@ -20,8 +20,16 @@
         <input type="checkbox" :checked="s.speechEnabled" @change="onToggle('speechEnabled', $event)" />
       </label>
       <label class="item">
-        <span>最后 3 秒倒数</span>
+        <span>最后 3 秒倒数（报数字 + 加强提示音）</span>
         <input type="checkbox" :checked="s.countdownEnabled" @change="onToggle('countdownEnabled', $event)" />
+      </label>
+      <label class="item">
+        <span>每秒滴答</span>
+        <select class="select" :value="s.tickEvery" @change="onTickEvery">
+          <option value="off">关闭</option>
+          <option value="work">仅运动阶段</option>
+          <option value="all">全程（含休息/冷却）</option>
+        </select>
       </label>
       <label class="item">
         <span>播报模式</span>
@@ -88,6 +96,10 @@
         </b>
       </div>
       <div class="item">
+        <span>每秒滴答 / 播报模式</span>
+        <b class="mono" :class="{ bad: s.tickEvery === 'off' }">{{ s.tickEvery }} / {{ s.speechMode }}</b>
+      </div>
+      <div class="item">
         <span>倒数开关 / 播报模式</span>
         <b class="mono" :class="{ bad: !s.countdownEnabled }">{{ s.countdownEnabled ? '开' : '关' }} / {{ s.speechMode }}</b>
       </div>
@@ -113,7 +125,7 @@
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.1.6 · Stage A (Web 第一版)<br />
+      Jiao Timer 0.2.0 · Stage A (Web 第一版)<br />
       粤语语音为本机预生成的音频片段（离线可播）。<br />
       浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
     </p>
@@ -134,6 +146,10 @@ const fileInput = ref<HTMLInputElement | null>(null)
 
 function onToggle(key: 'soundEnabled' | 'sfxEnabled' | 'speechEnabled' | 'countdownEnabled' | 'vibration' | 'keepAwake', ev: Event) {
   saveSettings({ [key]: (ev.target as HTMLInputElement).checked } as Partial<AppSettings>)
+}
+
+function onTickEvery(ev: Event) {
+  saveSettings({ tickEvery: (ev.target as HTMLSelectElement).value as AppSettings['tickEvery'] })
 }
 
 function onMode(ev: Event) {

@@ -45,6 +45,8 @@ export const SFX_SPECS: Record<SfxName, Tone[]> = {
     { freq: 220, startMs: 155, durMs: 230, type: 'triangle', gain: 0.45 },
     { freq: 880, startMs: 0, durMs: 90, type: 'triangle', gain: 0.22 }
   ],
+  // 每秒滴答：短、轻，能听清但不吵
+  tick_sec: [{ freq: 880, startMs: 0, durMs: 60, type: 'triangle', gain: 0.28 }],
   warn: [
     { freq: 1046, startMs: 0, durMs: 80, type: 'square', gain: 0.14 },
     { freq: 1046, startMs: 110, durMs: 80, type: 'square', gain: 0.14 }

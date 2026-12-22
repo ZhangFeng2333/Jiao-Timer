@@ -83,8 +83,9 @@ let wakeLock: WakeLockSentinel | null = null
 
 export function cueConfigFor(s: AppSettings) {
   const base = CUE_CONFIG[s.speechMode] || CUE_CONFIG.standard
-  if (s.countdownEnabled) return base
-  return { ...base, countdown: [] }
+  const config = { ...base, tickEvery: s.tickEvery || base.tickEvery }
+  if (s.countdownEnabled) return config
+  return { ...config, countdown: [] }
 }
 
 function showToast(text: string, ms = 2200) {
@@ -611,7 +612,13 @@ export function clearAllData(): void {
 
 /** 一键修复声音：强制打开全部声音开关 + 解锁音频 + 立即响一声滴答 */
 export function fixAudioNow(): void {
-  saveSettings({ soundEnabled: true, sfxEnabled: true, speechEnabled: true, countdownEnabled: true })
+  saveSettings({
+    soundEnabled: true,
+    sfxEnabled: true,
+    speechEnabled: true,
+    countdownEnabled: true,
+    tickEvery: state.settings.tickEvery === 'off' ? 'work' : state.settings.tickEvery
+  })
   audioEngine.unlock()
   window.setTimeout(() => {
     audioEngine.playSfx('tick')
@@ -623,13 +630,19 @@ export function fixAudioNow(): void {
 /** 声音开关摘要（训练页常驻显示） */
 export function audioStateSummary(): string {
   const s = state.settings
-  return '音效' + (s.sfxEnabled ? '开' : '关') + ' · 语音' + (s.speechEnabled ? '开' : '关') + ' · 倒数' + (s.countdownEnabled ? '开' : '关')
+  const tickLabel = s.tickEvery === 'off' ? '关' : s.tickEvery === 'all' ? '全程' : '运动'
+  return (
+    '音效' + (s.sfxEnabled ? '开' : '关') +
+    ' · 语音' + (s.speechEnabled ? '开' : '关') +
+    ' · 倒数' + (s.countdownEnabled ? '开' : '关') +
+    ' · 每秒滴答' + tickLabel
+  )
 }
 
 /** 是否有任意声音开关被关闭 */
 export function anyAudioSwitchOff(): boolean {
   const s = state.settings
-  return !s.soundEnabled || !s.sfxEnabled || !s.countdownEnabled
+  return !s.soundEnabled || !s.sfxEnabled || !s.countdownEnabled || s.tickEvery === 'off'
 }
 
 /** 设置页诊断用：把一条真实的倒计时播报推过训练同一条路径 */

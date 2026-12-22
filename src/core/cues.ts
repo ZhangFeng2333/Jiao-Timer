@@ -2,16 +2,20 @@ import type { PhaseStep } from './types'
 
 export type SpeechMode = 'minimal' | 'standard' | 'detailed'
 
+export type TickEvery = 'off' | 'work' | 'all'
+
 export interface CueConfig {
   mode: SpeechMode
   warnAt: number[]
   countdown: number[]
+  /** 每秒滴答范围：off 关闭 / work 仅运动阶段 / all 全程 */
+  tickEvery: TickEvery
 }
 
 export const CUE_CONFIG: Record<SpeechMode, CueConfig> = {
-  minimal: { mode: 'minimal', warnAt: [], countdown: [] },
-  standard: { mode: 'standard', warnAt: [10, 5], countdown: [3, 2, 1] },
-  detailed: { mode: 'detailed', warnAt: [20, 10, 5], countdown: [3, 2, 1] }
+  minimal: { mode: 'minimal', warnAt: [], countdown: [], tickEvery: 'work' },
+  standard: { mode: 'standard', warnAt: [10, 5], countdown: [3, 2, 1], tickEvery: 'work' },
+  detailed: { mode: 'detailed', warnAt: [20, 10, 5], countdown: [3, 2, 1], tickEvery: 'all' }
 }
 
 export interface StepCues {

@@ -10,6 +10,7 @@ export type SfxName =
   | 'cycrest'
   | 'cooldown'
   | 'tick'
+  | 'tick_sec'
   | 'warn'
   | 'complete'
   | 'pause'
@@ -78,7 +79,7 @@ function clipsText(clips: string[]): string {
   return clips.map(clipText).join('，')
 }
 
-const P = { critical: 0, important: 1, warning: 2, tick: 3 }
+const P = { critical: 0, important: 1, warning: 2, tick: 3, second: 4 }
 
 export interface CueContext {
   firstStep: boolean
@@ -163,6 +164,10 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
     }
     case 'phase.countdown': {
       return [mk(`tick${ev.secondsLeft}`, P.tick, 'tick', [`num_${ev.secondsLeft}`])]
+    }
+    case 'phase.tick': {
+      // 每秒滴答：只有声音，不播报
+      return [mk(`sec${ev.secondsLeft}`, P.second, 'tick_sec', [])]
     }
     case 'session.pause':
       return [mk('pause', P.critical, 'pause', ['paused'])]

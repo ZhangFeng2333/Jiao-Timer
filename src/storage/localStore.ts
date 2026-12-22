@@ -1,7 +1,7 @@
 import type { WorkoutPlan } from '../core/types'
 import type { SessionSnapshot } from '../core/engine'
 import { PLAN_DEFAULT } from '../core/schedule'
-import type { SpeechMode } from '../core/cues'
+import type { SpeechMode, TickEvery } from '../core/cues'
 import type { VoiceGender } from '../audio/audioEngine'
 
 const KEYS = {
@@ -30,6 +30,8 @@ export interface AppSettings {
   speechEnabled: boolean
   countdownEnabled: boolean
   speechMode: SpeechMode
+  /** 每秒滴答范围：off / work（仅运动）/ all（全程） */
+  tickEvery: TickEvery
   voice: VoiceGender
   vibration: boolean
   keepAwake: boolean
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   speechEnabled: true,
   countdownEnabled: true,
   speechMode: 'standard',
+  tickEvery: 'work',
   voice: 'female',
   vibration: false,
   keepAwake: true,
