@@ -97,8 +97,33 @@ function showToast(text: string, ms = 2200) {
   }, ms)
 }
 
+let themeWatcherBound = false
+
+/** 解析并应用主题：system 时跟随 prefers-color-scheme */
+export function applyTheme(): void {
+  const mode = state.settings.theme || 'system'
+  const prefersLight =
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: light)').matches
+      : false
+  const resolved = mode === 'system' ? (prefersLight ? 'light' : 'dark') : mode
+  document.documentElement.dataset.theme = resolved
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', resolved === 'light' ? '#f2f2f5' : '#080808')
+  if (!themeWatcherBound && window.matchMedia) {
+    themeWatcherBound = true
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const handler = () => {
+      if ((state.settings.theme || 'system') === 'system') applyTheme()
+    }
+    if (mq.addEventListener) mq.addEventListener('change', handler)
+    else if (mq.addListener) mq.addListener(handler)
+  }
+}
+
 export function initApp(): void {
   state.settings = localStore.loadSettings()
+  applyTheme()
   setUiLocale(state.settings.uiLocale || 'zh')
   state.plans = localStore.loadPlans()
   state.history = localStore.loadHistory()
@@ -182,6 +207,7 @@ export function saveSettings(patch: Partial<AppSettings>): void {
   state.settings = { ...state.settings, ...patch, version: 1 }
   localStore.saveSettings(state.settings)
   if (patch.uiLocale) setUiLocale(patch.uiLocale)
+  if (patch.theme) applyTheme()
   applyAudioSettings()
 }
 

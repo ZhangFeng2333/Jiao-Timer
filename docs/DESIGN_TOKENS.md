@@ -39,6 +39,13 @@
 | `--tp-danger` | `#ff4050` | 删除/取消强调 | 复用 icon-rest 色 |
 | 徽章对比色 | `#0a5ea8` / `#8a6a00` | 亮色背景上蓝/黄徽章文字 | **待采集**（当前在 PlayerView 内联，实机校正后应改为令牌） |
 
+## 主题机制
+
+- 设置项 `theme`：`system`（默认）/ `light` / `dark`
+- `applyTheme()` 把解析结果写到 `<html data-theme="light|dark">`
+- `:root[data-theme='light']` 覆盖中性色；`:root[data-theme='dark']` 走默认（深色）值
+- `system` 模式监听 `prefers-color-scheme` 变化，系统切换时即时跟随
+
 ## Light 主题（跟随系统 prefers-color-scheme）
 
 | Token | 深色 | Light |

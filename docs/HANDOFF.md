@@ -114,6 +114,14 @@
   pnpm-workspace.yaml、package.json、pnpm-lock），我未改动它们；顺手把 .idea/ 从库中移除并加进 .gitignore
 - 48 单测通过；提交 7ecbaa5 / 6ef68d3
 
+## 2026-12-22 16:40 追加（0.4.1，主题切换）
+
+- 设置新增 `theme: system|light|dark`（默认 system），设置页下拉可选
+- store 的 applyTheme() 写 html[data-theme]，并监听 prefers-color-scheme 变化
+- tokens.css 用 :root[data-theme='light'] 覆盖中性色；深色保持原值不变
+- 实测：系统浅色下默认取 light；强制 dark → body #080808；强制 light → #f2f2f5；设置持久化
+- 48 单测通过；版本号 0.4.1
+
 ## Current objective
 
 Stage A（Web）已实现并通过自动化测试与前台人工脚本验证，等待**用户人工测试**；

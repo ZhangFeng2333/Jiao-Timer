@@ -39,9 +39,14 @@
   --tp-tabular: 'SF Mono', 'DIN Alternate', 'Roboto Mono', Consolas, monospace;
 }
 
-/* ---- Light 主题（跟随系统；阶段彩色与彩度保持不变，仅中性色翻转） ---- */
+/* ---- Light 主题（阶段彩色与彩度保持不变，仅中性色翻转） ---- */
+:root[data-theme='light'],
+:root:not([data-theme]) {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --tp-app-bg: #f2f2f5;
     --tp-panel: #ffffff;
     --tp-panel-raised: #eeeef2;
@@ -52,4 +57,20 @@
     --tp-overlay-scrim: rgba(0, 0, 0, 0.45);
     --tp-overlay-panel: rgba(255, 255, 255, 0.97);
   }
+}
+
+:root[data-theme='light'] {
+  --tp-app-bg: #f2f2f5;
+  --tp-panel: #ffffff;
+  --tp-panel-raised: #eeeef2;
+  --tp-border: #d7d7dc;
+  --tp-text-primary: #111111;
+  --tp-text-secondary: #6a6a70;
+  --tp-text-muted: #9b9ba2;
+  --tp-overlay-scrim: rgba(0, 0, 0, 0.45);
+  --tp-overlay-panel: rgba(255, 255, 255, 0.97);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

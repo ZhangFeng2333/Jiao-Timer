@@ -13,6 +13,14 @@
           <option value="yue">{{ t('st.langYue') }}</option>
         </select>
       </label>
+      <label class="item">
+        <span>{{ t('st.theme') }}</span>
+        <select class="select" :value="s.theme" @change="onTheme">
+          <option value="system">{{ t('st.themeSystem') }}</option>
+          <option value="light">{{ t('st.themeLight') }}</option>
+          <option value="dark">{{ t('st.themeDark') }}</option>
+        </select>
+      </label>
     </div>
 
     <p class="group-title">{{ t('st.sound') }}</p>
@@ -142,7 +150,7 @@
     </div>
 
     <p class="tiny about">
-      {{ t('st.aboutVersion', { v: '0.4.0' }) }}<br />
+      {{ t('st.aboutVersion', { v: '0.4.1' }) }}<br />
       {{ t('st.about1') }}<br />
       {{ t('st.about2') }}
     </p>
@@ -172,6 +180,10 @@ function onTickEvery(ev: Event) {
 
 function onMode(ev: Event) {
   saveSettings({ speechMode: (ev.target as HTMLSelectElement).value as AppSettings['speechMode'] })
+}
+
+function onTheme(ev: Event) {
+  saveSettings({ theme: (ev.target as HTMLSelectElement).value as AppSettings['theme'] })
 }
 
 function onUiLocale(ev: Event) {

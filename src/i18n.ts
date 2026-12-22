@@ -127,6 +127,10 @@ Object.assign(DICT, {
   'st.import': ['导入备份', '匯入備份'],
   'st.clear': ['清除本机数据', '清除本機資料'],
   'st.uiLang': ['界面语言', '介面語言'],
+  'st.theme': ['主题', '主題'],
+  'st.themeSystem': ['跟随系统', '跟隨系統'],
+  'st.themeLight': ['浅色', '淺色'],
+  'st.themeDark': ['深色', '深色'],
 })
 
 Object.assign(DICT, {

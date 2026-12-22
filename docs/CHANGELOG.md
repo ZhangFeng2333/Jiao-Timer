@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 0.4.1 — 2026-12-22
+
+### 新增：主题切换
+- 设置页新增「主题」：跟随系统（默认）/ 浅色 / 深色
+- 实现方式：`applyTheme()` 解析后写 `html[data-theme=light|dark]`，CSS 变量按属性覆盖；
+  system 模式下监听 `matchMedia(prefers-color-scheme)` 变化自动跟随
+- 同步更新 `<meta name="theme-color">`，浏览器地址栏颜色随主题变化
+- 深色主题保持不变（与之前完全一致）
+
 ## 0.4.0 — 2026-12-22
 
 ### 新增：界面语言（中文 / 粤语）

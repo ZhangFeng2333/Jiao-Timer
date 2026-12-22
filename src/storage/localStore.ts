@@ -36,6 +36,8 @@ export interface AppSettings {
   language: VoiceLanguage
   /** 界面语言：zh 中文（默认）/ yue 粤语 */
   uiLocale: 'zh' | 'yue'
+  /** 主题：system 跟随系统（默认）/ light / dark */
+  theme: 'system' | 'light' | 'dark'
   voice: VoiceGender
   vibration: boolean
   keepAwake: boolean
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tickEvery: 'work',
   language: 'yue',
   uiLocale: 'zh',
+  theme: 'system',
   voice: 'female',
   vibration: false,
   keepAwake: true,
