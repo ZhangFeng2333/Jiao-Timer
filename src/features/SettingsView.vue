@@ -2,139 +2,149 @@
   <div class="screen">
     <div class="topbar">
       <button class="icon-btn" @click="goHome">←</button>
-      <h1>设置</h1>
+      <h1>{{ t('nav.settings') }}</h1>
     </div>
 
-    <p class="group-title">声音</p>
+    <div class="card list" style="margin-top: 6px">
+      <label class="item">
+        <span>{{ t('st.uiLang') }}</span>
+        <select class="select" :value="s.uiLocale" @change="onUiLocale">
+          <option value="zh">{{ t('st.langZh') }}</option>
+          <option value="yue">{{ t('st.langYue') }}</option>
+        </select>
+      </label>
+    </div>
+
+    <p class="group-title">{{ t('st.sound') }}</p>
     <div class="card list">
       <label class="item">
-        <span>总声音开关</span>
+        <span>{{ t('st.master') }}</span>
         <input type="checkbox" :checked="s.soundEnabled" @change="onToggle('soundEnabled', $event)" />
       </label>
       <label class="item">
-        <span>提示音效</span>
+        <span>{{ t('st.sfx') }}</span>
         <input type="checkbox" :checked="s.sfxEnabled" @change="onToggle('sfxEnabled', $event)" />
       </label>
       <label class="item">
-        <span>语音播报</span>
+        <span>{{ t('st.speech') }}</span>
         <input type="checkbox" :checked="s.speechEnabled" @change="onToggle('speechEnabled', $event)" />
       </label>
       <label class="item">
-        <span>最后 3 秒倒数（报数字 + 加强提示音）</span>
+        <span>{{ t('st.cd') }}</span>
         <input type="checkbox" :checked="s.countdownEnabled" @change="onToggle('countdownEnabled', $event)" />
       </label>
       <label class="item">
-        <span>每秒滴答</span>
+        <span>{{ t('st.tickEvery') }}</span>
         <select class="select" :value="s.tickEvery" @change="onTickEvery">
-          <option value="off">关闭</option>
-          <option value="work">仅运动阶段</option>
-          <option value="all">全程（含休息/冷却）</option>
+          <option value="off">{{ t('st.tickOff') }}</option>
+          <option value="work">{{ t('st.tickWork') }}</option>
+          <option value="all">{{ t('st.tickAll') }}</option>
         </select>
       </label>
       <label class="item">
-        <span>播报模式</span>
+        <span>{{ t('st.mode') }}</span>
         <select class="select" :value="s.speechMode" @change="onMode">
-          <option value="minimal">精简（只报阶段）</option>
-          <option value="standard">标准（预设）</option>
-          <option value="detailed">详细（更多提醒）</option>
+          <option value="minimal">{{ t('st.modeMin') }}</option>
+          <option value="standard">{{ t('st.modeStd') }}</option>
+          <option value="detailed">{{ t('st.modeDet') }}</option>
         </select>
       </label>
       <label class="item">
-        <span>语音语言</span>
+        <span>{{ t('st.lang') }}</span>
         <select class="select" :value="s.language" @change="onLanguage">
-          <option value="yue">粤语</option>
-          <option value="zh">普通话</option>
+          <option value="yue">{{ t('st.langYue') }}</option>
+          <option value="zh">{{ t('st.langZh') }}</option>
         </select>
       </label>
       <label class="item">
-        <span>语音音色</span>
+        <span>{{ t('st.voice') }}</span>
         <select class="select" :value="s.voice" @change="onVoice">
-          <option value="female">女声</option>
-          <option value="male">男声</option>
+          <option value="female">{{ t('st.voiceF') }}</option>
+          <option value="male">{{ t('st.voiceM') }}</option>
         </select>
       </label>
       <div class="item test-row">
-        <button class="btn btn-ghost small" @click="trySfx">试听音效</button>
-        <button class="btn btn-ghost small" @click="trySpeech">试听语音</button>
+        <button class="btn btn-ghost small" @click="trySfx">{{ t('st.trySfx') }}</button>
+        <button class="btn btn-ghost small" @click="trySpeech">{{ t('st.trySpeech') }}</button>
       </div>
       <div class="item test-row">
-        <button class="btn btn-ghost small" @click="tryTick">试听倒计时滴答</button>
+        <button class="btn btn-ghost small" @click="tryTick">{{ t('st.tryTick') }}</button>
       </div>
     </div>
 
-    <p class="group-title">训练预设值（新建方案时使用）</p>
+    <p class="group-title">{{ t('st.defaults') }}</p>
     <div class="card list">
-      <NumberField label="准备" unit="秒" :model-value="d.preparationSeconds" @update:model-value="(v) => saveDefaults({ preparationSeconds: v })" :max="3600" />
-      <NumberField label="热身" unit="秒" :model-value="d.warmupSeconds" @update:model-value="(v) => saveDefaults({ warmupSeconds: v })" :max="3600" />
-      <NumberField label="运动" unit="秒" :model-value="d.workSeconds" @update:model-value="(v) => saveDefaults({ workSeconds: v })" :min="1" :max="3600" />
-      <NumberField label="休息" unit="秒" :model-value="d.restSeconds" @update:model-value="(v) => saveDefaults({ restSeconds: v })" :max="3600" />
-      <NumberField label="每组轮数" unit="轮" :model-value="d.roundsPerCycle" @update:model-value="(v) => saveDefaults({ roundsPerCycle: v })" :min="1" :max="99" />
-      <NumberField label="组数" unit="组" :model-value="d.cycles" @update:model-value="(v) => saveDefaults({ cycles: v })" :min="1" :max="99" />
-      <NumberField label="组间休息" unit="秒" :model-value="d.cycleRestSeconds" @update:model-value="(v) => saveDefaults({ cycleRestSeconds: v })" :max="3600" />
-      <NumberField label="冷却" unit="秒" :model-value="d.cooldownSeconds" @update:model-value="(v) => saveDefaults({ cooldownSeconds: v })" :max="3600" />
+      <NumberField :label="t('phase.preparation')" unit="秒" :model-value="d.preparationSeconds" @update:model-value="(v) => saveDefaults({ preparationSeconds: v })" :max="3600" />
+      <NumberField :label="t('phase.warmup')" unit="秒" :model-value="d.warmupSeconds" @update:model-value="(v) => saveDefaults({ warmupSeconds: v })" :max="3600" />
+      <NumberField :label="t('phase.work')" unit="秒" :model-value="d.workSeconds" @update:model-value="(v) => saveDefaults({ workSeconds: v })" :min="1" :max="3600" />
+      <NumberField :label="t('phase.rest')" unit="秒" :model-value="d.restSeconds" @update:model-value="(v) => saveDefaults({ restSeconds: v })" :max="3600" />
+      <NumberField :label="t('ed.rounds')" unit="轮" :model-value="d.roundsPerCycle" @update:model-value="(v) => saveDefaults({ roundsPerCycle: v })" :min="1" :max="99" />
+      <NumberField :label="t('ed.cycles')" unit="组" :model-value="d.cycles" @update:model-value="(v) => saveDefaults({ cycles: v })" :min="1" :max="99" />
+      <NumberField :label="t('phase.cycle-rest')" unit="秒" :model-value="d.cycleRestSeconds" @update:model-value="(v) => saveDefaults({ cycleRestSeconds: v })" :max="3600" />
+      <NumberField :label="t('phase.cooldown')" unit="秒" :model-value="d.cooldownSeconds" @update:model-value="(v) => saveDefaults({ cooldownSeconds: v })" :max="3600" />
     </div>
 
-    <p class="group-title">其他</p>
+    <p class="group-title">{{ t('st.other') }}</p>
     <div class="card list">
       <label class="item">
-        <span>振动回馈（支援时）</span>
+        <span>{{ t('st.vib') }}</span>
         <input type="checkbox" :checked="s.vibration" @change="onToggle('vibration', $event)" />
       </label>
       <label class="item">
-        <span>训练时屏幕常亮（Wake Lock）</span>
+        <span>{{ t('st.wake') }}</span>
         <input type="checkbox" :checked="s.keepAwake" @change="onToggle('keepAwake', $event)" />
       </label>
       <div class="item test-row">
-        <button class="btn btn-ghost small" @click="doExport">导出备份 JSON</button>
-        <button class="btn btn-ghost small" @click="pickImport">导入备份</button>
+        <button class="btn btn-ghost small" @click="doExport">{{ t('st.export') }}</button>
+        <button class="btn btn-ghost small" @click="pickImport">{{ t('st.import') }}</button>
         <input ref="fileInput" type="file" accept="application/json,.json" class="hidden-file" @change="onImportFile" />
       </div>
       <div class="item test-row">
-        <button class="btn btn-danger small" @click="doClear">清除本机数据</button>
+        <button class="btn btn-danger small" @click="doClear">{{ t('st.clear') }}</button>
       </div>
     </div>
 
-    <p class="group-title">声音诊断（手机上排查用）</p>
+    <p class="group-title">{{ t('st.diagTitle') }}</p>
     <div class="card list diag">
       <div class="item">
-        <span>三个开关（总/音效/语音）</span>
+        <span>{{ t('st.diagSwitches') }}</span>
         <b class="mono" :class="{ bad: !(s.soundEnabled && s.sfxEnabled) }">
-          {{ s.soundEnabled ? '开' : '关' }} / {{ s.sfxEnabled ? '开' : '关' }} / {{ s.speechEnabled ? '开' : '关' }}
+          {{ s.soundEnabled ? t('common.on') : t('common.off') }} / {{ s.sfxEnabled ? t('common.on') : t('common.off') }} / {{ s.speechEnabled ? t('common.on') : t('common.off') }}
         </b>
       </div>
       <div class="item">
-        <span>每秒滴答 / 播报模式</span>
+        <span>{{ t('st.diagTickMode') }}</span>
         <b class="mono" :class="{ bad: s.tickEvery === 'off' }">{{ s.tickEvery }} / {{ s.speechMode }}</b>
       </div>
       <div class="item">
-        <span>倒数开关 / 播报模式</span>
-        <b class="mono" :class="{ bad: !s.countdownEnabled }">{{ s.countdownEnabled ? '开' : '关' }} / {{ s.speechMode }}</b>
+        <span>{{ t('st.diagCdMode') }}</span>
+        <b class="mono" :class="{ bad: !s.countdownEnabled }">{{ s.countdownEnabled ? t('common.on') : t('common.off') }} / {{ s.speechMode }}</b>
       </div>
-      <div class="item"><span>设备 / 媒体会话解锁</span><b class="mono">{{ diag.ua }} / {{ diag.mediaUnlocked ? '已解锁' : '未解锁' }}</b></div>
-      <div class="item"><span>音频上下文</span><b class="mono">{{ diag.ctxState }}</b></div>
-      <div class="item"><span>采样率 / 时钟</span><b class="mono">{{ diag.sampleRate }} / {{ diag.currentTime }}s</b></div>
-      <div class="item"><span>片段清单 / 已解码</span><b class="mono">{{ diag.manifestOk ? 'OK' : '失败' }} / {{ diag.decoded }}</b></div>
-      <div class="item"><span>音色 / 队列 / 播放中</span><b class="mono">{{ diag.voice }} / {{ diag.queue }} / {{ diag.playing || '-' }}</b></div>
+      <div class="item"><span>{{ t('st.diagDevice') }}</span><b class="mono">{{ diag.ua }} / {{ diag.mediaUnlocked ? t('st.unlocked') : t('st.locked') }}</b></div>
+      <div class="item"><span>{{ t('st.diagCtx') }}</span><b class="mono">{{ diag.ctxState }}</b></div>
+      <div class="item"><span>{{ t('st.diagRate') }}</span><b class="mono">{{ diag.sampleRate }} / {{ diag.currentTime }}s</b></div>
+      <div class="item"><span>{{ t('st.diagClips') }}</span><b class="mono">{{ diag.manifestOk ? t('common.ok') : t('common.fail') }} / {{ diag.decoded }}</b></div>
+      <div class="item"><span>{{ t('st.diagPlaying') }}</span><b class="mono">{{ diag.voice }} / {{ diag.queue }} / {{ diag.playing || '-' }}</b></div>
       <div class="diag-log">
         <div v-for="(l, i) in state.audioLog" :key="i" class="mono tiny">{{ l }}</div>
-        <div v-if="!state.audioLog.length" class="tiny">暂无播报记录（开一轮训练后回来看）</div>
+        <div v-if="!state.audioLog.length" class="tiny">{{ t('st.diagNoLog') }}</div>
       </div>
       <div class="item test-row">
-        <button class="btn btn-primary small" @click="fixAudio">一键修复声音并试响</button>
+        <button class="btn btn-primary small" @click="fixAudio">{{ t('st.diagFix') }}</button>
       </div>
       <div class="item test-row">
-        <button class="btn btn-ghost small" @click="selfTest">自检播报（训练同路径）</button>
-        <button class="btn btn-ghost small" @click="refreshDiag">刷新诊断</button>
+        <button class="btn btn-ghost small" @click="selfTest">{{ t('st.diagSelfTest') }}</button>
+        <button class="btn btn-ghost small" @click="refreshDiag">{{ t('st.diagRefresh') }}</button>
       </div>
       <div class="item test-row">
-        <a class="btn btn-ghost small" href="/diag.html" target="_blank">打开自检页</a>
+        <a class="btn btn-ghost small" href="/diag.html" target="_blank">{{ t('st.diagPage') }}</a>
       </div>
     </div>
 
     <p class="tiny about">
-      Jiao Timer 0.3.0 · Stage A (Web 第一版)<br />
-      语音为预生成的音频片段（粤语/普通话各一套，离线可播）。<br />
-      浏览器在锁屏/后台时可能节流或停止计时与播放，这是 Web 平台的限制，iOS 原生版本（Stage B）另行处理。
+      {{ t('st.aboutVersion', { v: '0.4.0' }) }}<br />
+      {{ t('st.about1') }}<br />
+      {{ t('st.about2') }}
     </p>
   </div>
 </template>
@@ -144,6 +154,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import NumberField from '../components/NumberField.vue'
 import { state, saveSettings, saveDefaults, clearAllData, exportData, importData, goHome, showToast, selfTestCue, fixAudioNow } from '../store/app'
 import { audioEngine } from '../audio/audioEngine'
+import { t } from '../i18n'
 
 import type { AppSettings } from '../storage/localStore'
 
@@ -161,6 +172,10 @@ function onTickEvery(ev: Event) {
 
 function onMode(ev: Event) {
   saveSettings({ speechMode: (ev.target as HTMLSelectElement).value as AppSettings['speechMode'] })
+}
+
+function onUiLocale(ev: Event) {
+  saveSettings({ uiLocale: (ev.target as HTMLSelectElement).value as AppSettings['uiLocale'] })
 }
 
 function onLanguage(ev: Event) {

@@ -1,4 +1,5 @@
 import type { PhaseKind, PhaseStep, WorkoutPlan } from './types'
+import { t } from '../i18n'
 
 export const PLAN_DEFAULT: Omit<WorkoutPlan, 'id' | 'name' | 'createdAt' | 'updatedAt'> = {
   preparationSeconds: 5,
@@ -17,26 +18,27 @@ const MAX_CYCLES = 99
 
 export function validatePlan(plan: WorkoutPlan): string[] {
   const errors: string[] = []
-  if (!plan.name || !plan.name.trim()) errors.push('方案名称不能为空')
-  if (plan.name && plan.name.trim().length > 40) errors.push('方案名称不能超过 40 个字')
+  if (!plan.name || !plan.name.trim()) errors.push(t('err.nameEmpty'))
+  if (plan.name && plan.name.trim().length > 40) errors.push(t('err.nameLong'))
   const seconds: Array<[string, number]> = [
-    ['准备', plan.preparationSeconds],
-    ['热身', plan.warmupSeconds],
-    ['运动', plan.workSeconds],
-    ['休息', plan.restSeconds],
-    ['组间休息', plan.cycleRestSeconds],
-    ['冷却', plan.cooldownSeconds]
+    ['phase.preparation', plan.preparationSeconds],
+    ['phase.warmup', plan.warmupSeconds],
+    ['phase.work', plan.workSeconds],
+    ['phase.rest', plan.restSeconds],
+    ['phase.cycle-rest', plan.cycleRestSeconds],
+    ['phase.cooldown', plan.cooldownSeconds]
   ]
-  for (const [label, v] of seconds) {
-    if (!Number.isFinite(v) || !Number.isInteger(v)) errors.push(`${label}时长必须为整数秒`)
-    else if (v < 0) errors.push(`${label}时长不能为负数`)
-    else if (v > MAX_VALUE) errors.push(`${label}时长超出上限`)
+  for (const [key, v] of seconds) {
+    const label = t(key)
+    if (!Number.isFinite(v) || !Number.isInteger(v)) errors.push(t('err.intSec', { label }))
+    else if (v < 0) errors.push(t('err.negSec', { label }))
+    else if (v > MAX_VALUE) errors.push(t('err.maxSec', { label }))
   }
-  if (plan.workSeconds <= 0) errors.push('运动时长必须大于 0')
+  if (plan.workSeconds <= 0) errors.push(t('err.workZero'))
   if (!Number.isInteger(plan.roundsPerCycle) || plan.roundsPerCycle < 1 || plan.roundsPerCycle > MAX_ROUNDS)
-    errors.push(`每组轮数必须为 1-${MAX_ROUNDS} 的整数`)
+    errors.push(t('err.roundsRange', { max: MAX_ROUNDS }))
   if (!Number.isInteger(plan.cycles) || plan.cycles < 1 || plan.cycles > MAX_CYCLES)
-    errors.push(`组数必须为 1-${MAX_CYCLES} 的整数`)
+    errors.push(t('err.cyclesRange', { max: MAX_CYCLES }))
   return errors
 }
 

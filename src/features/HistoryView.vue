@@ -2,12 +2,12 @@
   <div class="screen">
     <div class="topbar">
       <button class="icon-btn" @click="goHome">←</button>
-      <h1>训练记录</h1>
+      <h1>{{ t('hi.title') }}</h1>
     </div>
 
     <div v-if="!state.history.length" class="empty">
       <div class="empty-icon">🕘</div>
-      <p class="muted">还没有训练记录</p>
+      <p class="muted">{{ t('hi.empty') }}</p>
     </div>
 
     <div v-else class="list">
@@ -18,7 +18,7 @@
         </div>
         <div class="stat" :class="rec.status">
           <div class="dur">{{ formatClock(rec.elapsedSeconds) }}</div>
-          <div class="tiny">{{ rec.status === 'completed' ? '完成' : '中途结束' }} · 计划 {{ formatClock(rec.plannedSeconds) }}</div>
+          <div class="tiny">{{ rec.status === 'completed' ? t('hi.done') : t('hi.cancelled') }} · {{ t('hi.planned', { t: formatClock(rec.plannedSeconds) }) }}</div>
         </div>
       </div>
     </div>
@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import { state, goHome } from '../store/app'
 import { formatDateTime, formatClock } from '../core/format'
+import { t } from '../i18n'
 </script>
 
 <style scoped>

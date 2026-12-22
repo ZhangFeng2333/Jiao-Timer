@@ -3,23 +3,23 @@
     <div class="topbar">
       <h1>Jiao Timer</h1>
       <div class="spacer"></div>
-      <button class="icon-btn" title="训练记录" @click="openHistory">🕘</button>
-      <button class="icon-btn" title="设置" @click="openSettings">⚙</button>
+      <button class="icon-btn" :title="t('nav.log')" @click="openHistory">🕘</button>
+      <button class="icon-btn" :title="t('nav.settings')" @click="openSettings">⚙</button>
     </div>
 
     <button v-if="state.live.active" class="resume-banner" @click="backToPlayer">
       <span class="dot"></span>
-      训练进行中 · {{ state.live.planName }} · 点击返回
+      {{ t('home.running', { name: state.live.planName }) }}
     </button>
 
-    <button class="btn btn-primary new-btn" @click="openEditor()">＋ 新建训练</button>
+    <button class="btn btn-primary new-btn" @click="openEditor()">{{ t('home.new') }}</button>
 
     <div v-if="lastPlan && state.plans.length > 1" class="quick">
-      <span class="muted">快速开始</span>
+      <span class="muted">{{ t('home.quick') }}</span>
       <button class="btn btn-ghost quick-btn" @click="start(lastPlan)">{{ lastPlan.name }}</button>
     </div>
 
-    <p class="section-title">我的方案（{{ state.plans.length }}）</p>
+    <p class="section-title">{{ t('home.mine', { n: state.plans.length }) }}</p>
 
     <div class="plan-list">
       <div v-for="plan in state.plans" :key="plan.id" class="card plan-card">
@@ -28,25 +28,25 @@
           <div class="plan-total">{{ formatDurationMs(totalMs(plan)) }}</div>
         </div>
         <div class="chips">
-          <span class="chip" :style="chipStyle('var(--tp-icon-prepare)')">准备 {{ plan.preparationSeconds }}s</span>
-          <span class="chip" :style="chipStyle('var(--tp-icon-work)')">运动 {{ plan.workSeconds }}s</span>
-          <span class="chip" :style="chipStyle('var(--tp-icon-rest)')">休息 {{ plan.restSeconds }}s</span>
-          <span class="chip" :style="chipStyle('var(--tp-counter-round)')">{{ plan.roundsPerCycle }} 轮</span>
-          <span class="chip" :style="chipStyle('var(--tp-counter-cycle)')">{{ plan.cycles }} 组</span>
-          <span class="chip" :style="chipStyle('var(--tp-icon-repeat)')">组间 {{ plan.cycleRestSeconds }}s</span>
-          <span v-if="plan.warmupSeconds > 0" class="chip" :style="chipStyle('var(--tp-icon-prepare)')">热身 {{ plan.warmupSeconds }}s</span>
-          <span v-if="plan.cooldownSeconds > 0" class="chip" :style="chipStyle('var(--tp-phase-cooldown)')">冷却 {{ plan.cooldownSeconds }}s</span>
+          <span class="chip" :style="chipStyle('var(--tp-icon-prepare)')">{{ t('home.chipPrep', { n: plan.preparationSeconds }) }}</span>
+          <span class="chip" :style="chipStyle('var(--tp-icon-work)')">{{ t('home.chipWork', { n: plan.workSeconds }) }}</span>
+          <span class="chip" :style="chipStyle('var(--tp-icon-rest)')">{{ t('home.chipRest', { n: plan.restSeconds }) }}</span>
+          <span class="chip" :style="chipStyle('var(--tp-counter-round)')">{{ t('home.chipRounds', { n: plan.roundsPerCycle }) }}</span>
+          <span class="chip" :style="chipStyle('var(--tp-counter-cycle)')">{{ t('home.chipCycles', { n: plan.cycles }) }}</span>
+          <span class="chip" :style="chipStyle('var(--tp-icon-repeat)')">{{ t('home.chipCycleRest', { n: plan.cycleRestSeconds }) }}</span>
+          <span v-if="plan.warmupSeconds > 0" class="chip" :style="chipStyle('var(--tp-icon-prepare)')">{{ t('home.chipWarmup', { n: plan.warmupSeconds }) }}</span>
+          <span v-if="plan.cooldownSeconds > 0" class="chip" :style="chipStyle('var(--tp-phase-cooldown)')">{{ t('home.chipCooldown', { n: plan.cooldownSeconds }) }}</span>
         </div>
         <div class="plan-actions">
-          <button class="btn btn-primary start-btn" @click="start(plan)">开始</button>
-          <button class="btn btn-ghost" @click="openEditor(plan.id)">编辑</button>
-          <button class="btn btn-ghost" @click="duplicatePlan(plan.id)">复制</button>
-          <button class="btn btn-danger" @click="confirmDelete(plan)">删除</button>
+          <button class="btn btn-primary start-btn" @click="start(plan)">{{ t('home.start') }}</button>
+          <button class="btn btn-ghost" @click="openEditor(plan.id)">{{ t('home.edit') }}</button>
+          <button class="btn btn-ghost" @click="duplicatePlan(plan.id)">{{ t('home.dup') }}</button>
+          <button class="btn btn-danger" @click="confirmDelete(plan)">{{ t('home.del') }}</button>
         </div>
       </div>
     </div>
 
-    <p class="tiny foot">Jiao Timer · Web 第一版 (Stage A) · 本机储存，无需登入</p>
+    <p class="tiny foot">{{ t('home.foot') }}</p>
   </div>
 </template>
 
@@ -54,6 +54,7 @@
 import { computed } from 'vue'
 import { state, openEditor, openSettings, openHistory, duplicatePlan, deletePlan, startWorkout, showToast } from '../store/app'
 import { totalDurationMs } from '../core/schedule'
+import { t } from '../i18n'
 import { formatDurationMs } from '../core/format'
 import type { WorkoutPlan } from '../core/types'
 
@@ -62,7 +63,7 @@ const lastPlan = computed(() => state.plans.find((p) => p.id === state.meta.last
 
 function start(plan: WorkoutPlan) {
   if (state.live.active) {
-    showToast('请先结束目前的训练')
+    showToast(t('toast.busy'))
     return
   }
   startWorkout({ ...plan })
@@ -73,7 +74,7 @@ function backToPlayer() {
 }
 
 function confirmDelete(plan: WorkoutPlan) {
-  if (window.confirm('确定删除方案「' + plan.name + '」？此操作无法复原。')) {
+  if (window.confirm(t('toast.deletedConfirm', { name: plan.name }))) {
     deletePlan(plan.id)
   }
 }

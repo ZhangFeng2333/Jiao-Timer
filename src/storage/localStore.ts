@@ -34,6 +34,8 @@ export interface AppSettings {
   tickEvery: TickEvery
   /** 语音语言：yue 粤语（默认）/ zh 普通话 */
   language: VoiceLanguage
+  /** 界面语言：zh 中文（默认）/ yue 粤语 */
+  uiLocale: 'zh' | 'yue'
   voice: VoiceGender
   vibration: boolean
   keepAwake: boolean
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   speechMode: 'standard',
   tickEvery: 'work',
   language: 'yue',
+  uiLocale: 'zh',
   voice: 'female',
   vibration: false,
   keepAwake: true,

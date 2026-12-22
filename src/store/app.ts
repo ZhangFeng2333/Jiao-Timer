@@ -5,6 +5,7 @@ import { buildPhaseSequence, newId, totalDurationMs, validatePlan, createPlan } 
 import type { PhaseKind, TimerStatus, WorkoutPlan } from '../core/types'
 import { cueForEvent, type CueContext, type CueItem } from '../core/voices'
 import { audioEngine } from '../audio/audioEngine'
+import { setUiLocale, t } from '../i18n'
 import {
   DEFAULT_SETTINGS,
   localStore,
@@ -98,6 +99,7 @@ function showToast(text: string, ms = 2200) {
 
 export function initApp(): void {
   state.settings = localStore.loadSettings()
+  setUiLocale(state.settings.uiLocale || 'zh')
   state.plans = localStore.loadPlans()
   state.history = localStore.loadHistory()
   state.meta = localStore.loadMeta()
@@ -131,7 +133,7 @@ function attachGestureUnlock(): void {
     window.setTimeout(() => {
       const running = audioEngine.diagnostics().ctxState === 'running'
       if (!running) {
-        if (state.settings.soundEnabled) state.audioHint = '点一下屏幕任意处启用声音（浏览器限制）'
+        if (state.settings.soundEnabled) state.audioHint = t('pl.unlock')
         return
       }
       state.audioHint = ''
@@ -179,6 +181,7 @@ function applyAudioSettings(): void {
 export function saveSettings(patch: Partial<AppSettings>): void {
   state.settings = { ...state.settings, ...patch, version: 1 }
   localStore.saveSettings(state.settings)
+  if (patch.uiLocale) setUiLocale(patch.uiLocale)
   applyAudioSettings()
 }
 
@@ -235,7 +238,7 @@ export function saveEditing(): boolean {
   persistPlans()
   state.editing = null
   state.view = 'home'
-  showToast('方案已储存')
+  showToast(t('toast.saved'))
   return true
 }
 
@@ -251,7 +254,7 @@ export function duplicatePlan(planId: string): void {
   }
   state.plans.unshift(copy)
   persistPlans()
-  showToast('已复制方案')
+  showToast(t('toast.copied'))
 }
 
 export function deletePlan(planId: string): void {
@@ -261,7 +264,7 @@ export function deletePlan(planId: string): void {
     state.meta = { ...state.meta, lastPlanId: null }
     localStore.saveMeta(state.meta)
   }
-  showToast('已删除方案')
+  showToast(t('toast.deleted'))
 }
 
 /* ---------- 训练会话控制 ---------- */
@@ -398,7 +401,7 @@ function startLoop(): void {
     if (engine.isActive) {
       const running = audioEngine.diagnostics().ctxState === 'running'
       if (state.settings.soundEnabled && !running && !state.audioHint) {
-        state.audioHint = '点一下屏幕任意处启用声音（浏览器限制）'
+        state.audioHint = t('pl.unlock')
       } else if (running && state.audioHint && state.audioHint.startsWith('点一下屏幕')) {
         state.audioHint = ''
       }
@@ -516,8 +519,8 @@ export function restoreSession(): void {
   handleEvents(restored.takeEvents())
   updateLive()
   if (restored.isActive) {
-    state.notice = '已恢复上次未完成的训练'
-    if (state.settings.soundEnabled) state.audioHint = '点击屏幕任意处以启用声音'
+    state.notice = t('pl.resumeHint')
+    if (state.settings.soundEnabled) state.audioHint = t('pl.unlock')
     requestWakeLock()
   }
 }
@@ -584,7 +587,7 @@ export function importData(json: string): boolean {
   try {
     const data = JSON.parse(json) as { plans?: WorkoutPlan[]; settings?: AppSettings; history?: HistoryRecord[] }
     if (!data || !Array.isArray(data.plans)) {
-      showToast('备份文件格式不正确')
+      showToast(t('toast.planFormat'))
       return false
     }
     const valid = data.plans.filter((p) => p && typeof p.id === 'string' && !validatePlan(p).length)
@@ -595,10 +598,10 @@ export function importData(json: string): boolean {
       state.history = data.history
       localStore.saveHistory(state.history)
     }
-    showToast('已导入 ' + valid.length + ' 个方案')
+    showToast(t('toast.imported', { n: valid.length }))
     return true
   } catch {
-    showToast('备份文件无法解析')
+    showToast(t('toast.planParsed'))
     return false
   }
 }
@@ -615,7 +618,7 @@ export function clearAllData(): void {
   localStore.savePlans(state.plans)
   localStore.saveSettings(state.settings)
   applyAudioSettings()
-  showToast('本机资料已清除')
+  showToast(t('toast.cleared'))
 }
 
 /** 一键修复声音：强制打开全部声音开关 + 解锁音频 + 立即响一声滴答 */
@@ -630,21 +633,21 @@ export function fixAudioNow(): void {
   audioEngine.unlock()
   window.setTimeout(() => {
     audioEngine.playSfx('tick')
-    logAudio('一键修复：已打开全部开关并发出一声滴答')
+    logAudio(t('toast.fixed'))
   }, 260)
-  showToast('已打开全部声音开关，并播放一声滴答')
+  showToast(t('toast.fixed'))
 }
 
 /** 声音开关摘要（训练页常驻显示） */
 export function audioStateSummary(): string {
   const s = state.settings
-  const tickLabel = s.tickEvery === 'off' ? '关' : s.tickEvery === 'all' ? '全程' : '运动'
+  const tickLabel = s.tickEvery === 'off' ? t('common.off') : s.tickEvery === 'all' ? t('sum.tickAll') : t('sum.tickWork')
   return (
-    (s.language === 'zh' ? '普通话' : '粤语') +
-    ' · 音效' + (s.sfxEnabled ? '开' : '关') +
-    ' · 语音' + (s.speechEnabled ? '开' : '关') +
-    ' · 倒数' + (s.countdownEnabled ? '开' : '关') +
-    ' · 每秒滴答' + tickLabel
+    (s.language === 'zh' ? t('sum.langZh') : t('sum.langYue')) +
+    ' · ' + t('sum.sfx', { state: s.sfxEnabled ? t('common.on') : t('common.off') }) +
+    ' · ' + t('sum.speech', { state: s.speechEnabled ? t('common.on') : t('common.off') }) +
+    ' · ' + t('sum.cd', { state: s.countdownEnabled ? t('common.on') : t('common.off') }) +
+    ' · ' + t('sum.tick', { state: tickLabel })
   )
 }
 
@@ -663,7 +666,7 @@ export function selfTestCue(): void {
     { firstStep: false, hasPrepOrWarmup: false, prevKind: null, detailed: false, lang: state.settings.language || 'yue' }
   )
   for (const cue of cues) dispatchCue(cue)
-  showToast('已按训练路径发出一条倒计时滴答')
+  showToast(t('toast.selfTest'))
 }
 
 export function previewSequences(plan: WorkoutPlan) {

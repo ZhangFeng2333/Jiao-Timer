@@ -9,16 +9,16 @@
     <div v-if="state.notice" class="notice">{{ state.notice }}</div>
     <div v-if="state.audioHint" class="notice hint" @click="unlockAudio">{{ state.audioHint }}</div>
     <div v-if="state.settings.soundEnabled && !state.settings.sfxEnabled" class="notice warn">
-      提示音效已在设置中关闭，倒计时滴答不会响
+      {{ t('pl.sfxOff') }}
     </div>
-    <div v-if="!state.settings.soundEnabled" class="notice warn">总声音已关闭（设置 → 声音）</div>
+    <div v-if="!state.settings.soundEnabled" class="notice warn">{{ t('pl.soundOff') }}</div>
     <div v-if="!state.settings.countdownEnabled" class="notice warn">
-      末尾 3 秒倒数已在设置中关闭，训练中不会有滴答声
+      {{ t('pl.cdOff') }}
     </div>
     <div v-if="live.audioNote" class="notice warn">{{ live.audioNote }}</div>
     <div class="audio-state">
       <span class="audio-state-text" :class="{ bad: switchesOff }">{{ audioSummary }}</span>
-      <button v-if="switchesOff" class="fix-btn" @click="fixAudioNow">一键修复声音</button>
+      <button v-if="switchesOff" class="fix-btn" @click="fixAudioNow">{{ t('pl.fix') }}</button>
     </div>
 
     <div class="p-main">
@@ -27,14 +27,14 @@
       </div>
       <div class="big-time">{{ clock }}</div>
       <div class="p-counters">
-        <span v-if="live.round > 0" class="counter round">第 {{ live.round }} 轮 / {{ live.totalRounds }}</span>
-        <span v-if="live.cycle > 0" class="counter cycle">第 {{ live.cycle }} 组 / {{ live.totalCycles }}</span>
+        <span v-if="live.round > 0" class="counter round">{{ t('pl.roundBadge', { r: live.round, n: live.totalRounds }) }}</span>
+        <span v-if="live.cycle > 0" class="counter cycle">{{ t('pl.cycleBadge', { c: live.cycle, n: live.totalCycles }) }}</span>
       </div>
       <div class="next-line">
         <template v-if="live.nextKind">
-          下一阶段 {{ nextLabel }} · {{ Math.round(live.nextDurationMs / 1000) }} 秒
+          {{ nextText }}
         </template>
-        <template v-else>最后阶段</template>
+        <template v-else>{{ t('pl.last') }}</template>
       </div>
     </div>
 
@@ -47,39 +47,39 @@
         <span>{{ formatDurationMs(live.totalMs) }}</span>
       </div>
       <div class="controls">
-        <button class="ctl" @click="restartPhase">重来本阶段</button>
-        <button class="ctl main" @click="togglePause">{{ paused ? '继续' : '暂停' }}</button>
-        <button class="ctl" @click="skipPhase">跳过 →</button>
+        <button class="ctl" @click="restartPhase">{{ t('pl.restartPhase') }}</button>
+        <button class="ctl main" @click="togglePause">{{ paused ? t('pl.resume') : t('pl.pause') }}</button>
+        <button class="ctl" @click="skipPhase">{{ t('pl.skip') }}</button>
       </div>
-      <button class="cancel-btn" @click="onCancel">结束训练</button>
+      <button class="cancel-btn" @click="onCancel">{{ t('pl.cancel') }}</button>
     </div>
 
     <div v-if="paused" class="overlay">
       <div class="overlay-card">
-        <div class="overlay-title">已暂停</div>
-        <div class="overlay-sub">{{ phaseLabel }} · 剩余 {{ clock }}</div>
-        <button class="btn btn-primary" @click="togglePause">继续训练</button>
+        <div class="overlay-title">{{ t('pl.paused') }}</div>
+        <div class="overlay-sub">{{ phaseLabel }} · {{ t('pl.left') }} {{ clock }}</div>
+        <button class="btn btn-primary" @click="togglePause">{{ t('pl.resume') }}</button>
       </div>
     </div>
 
     <div v-if="completed" class="overlay">
       <div class="overlay-card">
-        <div class="overlay-title">训练完成</div>
-        <div class="overlay-sub">总用时 {{ formatDurationMs(live.elapsedMs) }}</div>
+        <div class="overlay-title">{{ t('pl.done') }}</div>
+        <div class="overlay-sub">{{ t('pl.totalTime', { t: formatDurationMs(live.elapsedMs) }) }}</div>
         <div class="overlay-actions">
-          <button class="btn btn-primary" @click="again">再来一次</button>
-          <button class="btn btn-ghost" @click="leave">返回列表</button>
+          <button class="btn btn-primary" @click="again">{{ t('pl.again') }}</button>
+          <button class="btn btn-ghost" @click="leave">{{ t('pl.list') }}</button>
         </div>
       </div>
     </div>
 
     <div v-if="cancelled" class="overlay">
       <div class="overlay-card">
-        <div class="overlay-title">训练已取消</div>
-        <div class="overlay-sub">用时 {{ formatDurationMs(live.elapsedMs) }}</div>
+        <div class="overlay-title">{{ t('pl.cancelled') }}</div>
+        <div class="overlay-sub">{{ t('pl.usedTime', { t: formatDurationMs(live.elapsedMs) }) }}</div>
         <div class="overlay-actions">
-          <button class="btn btn-primary" @click="again">重新开始</button>
-          <button class="btn btn-ghost" @click="leave">返回列表</button>
+          <button class="btn btn-primary" @click="again">{{ t('pl.restartAll') }}</button>
+          <button class="btn btn-ghost" @click="leave">{{ t('pl.list') }}</button>
         </div>
       </div>
     </div>
@@ -103,12 +103,13 @@ import {
 } from '../store/app'
 import { formatDurationMs, formatClock, phaseIcon } from '../core/format'
 import { audioEngine } from '../audio/audioEngine'
-import { PHASE_LABEL, type PhaseKind } from '../core/types'
+import type { PhaseKind } from '../core/types'
+import { t } from '../i18n'
 
 const live = state.live
 
 const phaseKey = computed<PhaseKind>(() => (live.phaseKind as PhaseKind) || 'work')
-const phaseLabel = computed(() => PHASE_LABEL[phaseKey.value] || '准备')
+const phaseLabel = computed(() => t('phase.' + phaseKey.value))
 const icon = computed(() => phaseIcon(phaseKey.value))
 
 const paused = computed(() => live.status === 'paused')
@@ -135,7 +136,9 @@ const bgVars = computed(() => {
   return { background: bg }
 })
 
-const nextLabel = computed(() => (live.nextKind ? PHASE_LABEL[live.nextKind as PhaseKind] : ''))
+const nextText = computed(() =>
+  live.nextKind ? t('pl.next', { p: t('phase.' + live.nextKind), n: Math.round(live.nextDurationMs / 1000) }) : ''
+)
 
 const progressPct = computed(() => {
   if (!live.totalMs) return 0
@@ -161,7 +164,7 @@ const soundTitle = computed(() => {
 
 const inCooldown = computed(() => live.phaseKind === 'cooldown')
 
-const backLabel = computed(() => (inCooldown.value ? '结束训练并返回' : '← 返回列表'))
+const backLabel = computed(() => (inCooldown.value ? t('pl.backCooldown') : t('pl.back')))
 
 function toHome() {
   // 冷却及之后阶段：返回列表 = 直接结束整个训练
@@ -208,9 +211,12 @@ function leave() {
   color: var(--tp-stage-text-dark);
 }
 
-.theme-light,
-.theme-dim {
+.theme-light {
   color: var(--tp-stage-text-light);
+}
+
+.theme-dim {
+  color: var(--tp-text-primary);
 }
 
 .p-top {

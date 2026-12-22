@@ -38,3 +38,18 @@
   --tp-font: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
   --tp-tabular: 'SF Mono', 'DIN Alternate', 'Roboto Mono', Consolas, monospace;
 }
+
+/* ---- Light 主题（跟随系统；阶段彩色与彩度保持不变，仅中性色翻转） ---- */
+@media (prefers-color-scheme: light) {
+  :root {
+    --tp-app-bg: #f2f2f5;
+    --tp-panel: #ffffff;
+    --tp-panel-raised: #eeeef2;
+    --tp-border: #d7d7dc;
+    --tp-text-primary: #111111;
+    --tp-text-secondary: #6a6a70;
+    --tp-text-muted: #9b9ba2;
+    --tp-overlay-scrim: rgba(0, 0, 0, 0.45);
+    --tp-overlay-panel: rgba(255, 255, 255, 0.97);
+  }
+}

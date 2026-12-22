@@ -39,6 +39,23 @@
 | `--tp-danger` | `#ff4050` | 删除/取消强调 | 复用 icon-rest 色 |
 | 徽章对比色 | `#0a5ea8` / `#8a6a00` | 亮色背景上蓝/黄徽章文字 | **待采集**（当前在 PlayerView 内联，实机校正后应改为令牌） |
 
+## Light 主题（跟随系统 prefers-color-scheme）
+
+| Token | 深色 | Light |
+|---|---|---|
+| `--tp-app-bg` | `#080808` | `#f2f2f5` |
+| `--tp-panel` | `#202020` | `#ffffff` |
+| `--tp-panel-raised` | `#292929` | `#eeeef2` |
+| `--tp-border` | `#3a3a3a` | `#d7d7dc` |
+| `--tp-text-primary` | `#f5f5f5` | `#111111` |
+| `--tp-text-secondary` | `#777777` | `#6a6a70` |
+| `--tp-text-muted` | `#505050` | `#9b9ba2` |
+| `--tp-overlay-scrim` | `rgba(0,0,0,0.72)` | `rgba(0,0,0,0.45)` |
+| `--tp-overlay-panel` | `rgba(32,32,32,0.96)` | `rgba(255,255,255,0.97)` |
+
+阶段色（prepare / work / rest / cycle-rest / cooldown / warmup）、计数色、图标色、
+`--tp-action-primary`、`--tp-danger` 在浅色下**不变**（用户要求：彩色不变）。
+
 ## 规则
 
 1. 组件不得新增语义色；需要新语义时先登记本文件 + tokens.css。
