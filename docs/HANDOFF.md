@@ -1,0 +1,79 @@
+# Handoff
+
+## Current objective
+
+Stage A（Web）已实现并通过自动化测试与前台人工脚本验证，等待**用户人工测试**；
+收集视觉/听感反馈与 Timer Plus 实机截图后完成设计令牌校正与差异修复。
+
+## Completed in this work session
+
+- 从零建立项目：Vite + Vue 3 + TS + Vitest，git 仓库与分支 feature/web-stage-a
+- 领域模型、阶段序列生成、总时长公式、参数校验
+- 计时引擎与状态机（含跨阶段恢复、快照、幂等事件）
+- 声音系统：原创合成音效 13 种 + 粤语片段 126×2 + 优先级队列
+- 五个页面 + 设计令牌 + 简体界面
+- 39 个单元测试；浏览器实测 24 秒短计划全流程通过
+- 全部 docs（本文件等 15 个）
+
+## Files changed（主要）
+
+    package.json vite.config.ts vitest.config.ts tsconfig.json index.html
+    src/main.ts src/App.vue
+    src/core/{types,schedule,numerals,cues,engine,voices,format}.ts
+    src/audio/{sfx,audioEngine}.ts
+    src/storage/localStore.ts
+    src/store/app.ts
+    src/components/NumberField.vue
+    src/features/{HomeView,EditorView,PlayerView,SettingsView,HistoryView}.vue
+    src/styles/{tokens,base}.css
+    scripts/{gen-voice,trim-voice}.mjs
+    tests/{helpers.ts,schedule.test.ts,engine.test.ts,audio.test.ts}
+    public/audio/{female,male}/*.mp3 + manifest.json
+    docs/* （15 个文档）
+
+## Commands executed and results
+
+| 命令 | 结果 |
+|---|---|
+| `pnpm install` | 成功（esbuild 构建脚本被 pnpm 忽略，但 @esbuild/win32-x64 已就位，vite 正常） |
+| `pnpm gen:voice` | 252 个 mp3 生成 + 静音裁剪，合计约 1.9MB |
+| `pnpm test` | 3 文件 39 用例通过 |
+| `vue-tsc --noEmit` | 通过 |
+| `node ./node_modules/vite/bin/vite.js build` | 成功（js 115.67kB / css 12.51kB） |
+| `npx vite --port 5180 --host` | 启动成功，浏览器实测通过 |
+
+## Tests and review
+
+- 自动化：见 docs/TEST_REPORT.md（全绿）
+- 代码审查：见 docs/REVIEW_LOG.md（通过，无 P0/P1 遗留）
+
+## Bugs found / fixed / remaining
+
+7 个 Bug 全部修复并回归（见 docs/BUGS.md，B1 为 P0）。
+无未关闭 P0/P1。
+
+## Decisions made
+
+见 docs/DECISIONS.md（D1~D11）。关键：语音用预生成片段（方案 A）、界面简体 + 语音粤语、
+时间戳驱动计时、事件纯函数映射。
+
+## Blockers / required user input
+
+1. Timer Plus 实机截图（首页 / 新建 / 训练各阶段 / 暂停 / 完成 / 设置）→ 校正 DESIGN_TOKENS
+2. 人耳听感验收（音效强度、语速、片段拼接）
+3. 真机/手机视口与 Safari、Firefox 实测记录
+
+## Exact next action
+
+1. `cd D:\project\jiao-timer && pnpm dev` → 打开 http://localhost:5180
+2. 按 docs/TEST_REPORT.md 第 4 节逐项人工测试，把问题写入 docs/BUGS.md
+3. 收到截图后更新 docs/DESIGN_TOKENS.md（记录变更前/后 HEX 与采样区域），
+   并修正 docs/UI_REFERENCE.md 差异清单
+4. 全部验收通过后把 docs/PROJECT_STATE.md 改成 `Web accepted: true`，再讨论 Stage B
+
+## Warnings: do not redo / do not change
+
+- 不要改回运行时 TTS 或浏览器 speechSynthesis 作为主路径
+- 不要把界面文案改回繁体（语音片段文本除外，那是粤语播报用）
+- 不要在 Stage A 引入 iOS 原生模块
+- 不要引入 UI 组件库替换手写 CSS
