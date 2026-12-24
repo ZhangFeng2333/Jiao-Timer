@@ -113,6 +113,7 @@ Object.assign(DICT, {
   'st.lang': ['语音语言', '語音語言'],
   'st.langZh': ['中文', '中文'],
   'st.langYue': ['粤语', '粵語'],
+  'st.langGuilin': ['桂林话', '桂林話'],
   'st.voice': ['语音音色', '語音音色'],
   'st.voiceF': ['女声', '女聲'],
   'st.voiceM': ['男声', '男聲'],
@@ -175,6 +176,7 @@ Object.assign(DICT, {
 
   'sum.langYue': ['粤语', '粵語'],
   'sum.langZh': ['中文', '中文'],
+  'sum.langGuilin': ['桂林话', '桂林話'],
   'sum.sfx': ['音效{state}', '音效{state}'],
   'sum.speech': ['语音{state}', '語音{state}'],
   'sum.cd': ['倒数{state}', '倒數{state}'],

@@ -668,8 +668,9 @@ export function fixAudioNow(): void {
 export function audioStateSummary(): string {
   const s = state.settings
   const tickLabel = s.tickEvery === 'off' ? t('common.off') : s.tickEvery === 'all' ? t('sum.tickAll') : t('sum.tickWork')
+  const langKey = s.language === 'yue' ? 'sum.langYue' : s.language === 'guilin' ? 'sum.langGuilin' : 'sum.langZh'
   return (
-    (s.language === 'zh' ? t('sum.langZh') : t('sum.langYue')) +
+    t(langKey) +
     ' · ' + t('sum.sfx', { state: s.sfxEnabled ? t('common.on') : t('common.off') }) +
     ' · ' + t('sum.speech', { state: s.speechEnabled ? t('common.on') : t('common.off') }) +
     ' · ' + t('sum.cd', { state: s.countdownEnabled ? t('common.on') : t('common.off') }) +

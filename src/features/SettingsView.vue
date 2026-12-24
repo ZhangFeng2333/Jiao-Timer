@@ -62,11 +62,12 @@
         <select class="select" :value="s.language" @change="onLanguage">
           <option value="yue">{{ t('st.langYue') }}</option>
           <option value="zh">{{ t('st.langZh') }}</option>
+          <option value="guilin">{{ t('st.langGuilin') }}</option>
         </select>
       </label>
       <label class="item">
         <span>{{ t('st.voice') }}</span>
-        <select class="select" :value="s.voice" @change="onVoice">
+        <select class="select" :value="s.voice" :disabled="s.language === 'guilin'" @change="onVoice">
           <option value="female">{{ t('st.voiceF') }}</option>
           <option value="male">{{ t('st.voiceM') }}</option>
         </select>

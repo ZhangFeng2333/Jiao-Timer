@@ -32,7 +32,7 @@ export interface AppSettings {
   speechMode: SpeechMode
   /** 每秒滴答范围：off / work（仅运动）/ all（全程） */
   tickEvery: TickEvery
-  /** 语音语言：yue 粤语（默认）/ zh 普通话 */
+  /** 语音语言：yue 粤语（默认）/ zh 普通话 / guilin 桂林话 */
   language: VoiceLanguage
   /** 界面语言：zh 中文（默认）/ yue 粤语 */
   uiLocale: 'zh' | 'yue'

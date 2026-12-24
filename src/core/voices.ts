@@ -29,7 +29,7 @@ export interface CueItem {
   phaseIndex: number
 }
 
-export type VoiceLanguage = 'yue' | 'zh'
+export type VoiceLanguage = 'yue' | 'zh' | 'guilin'
 
 /** 粤语短句音频片段表（key → 粤语文本） */
 export const CLIP_TEXT_YUE: Record<string, string> = {
@@ -94,12 +94,13 @@ export const CLIP_TEXT_ZH: Record<string, string> = {
 export const CLIP_TEXT = CLIP_TEXT_YUE
 
 export function clipText(clip: string, lang: VoiceLanguage = 'yue'): string {
-  const table = lang === 'zh' ? CLIP_TEXT_ZH : CLIP_TEXT_YUE
+  const yue = lang === 'yue'
+  const table = yue ? CLIP_TEXT_YUE : CLIP_TEXT_ZH
   if (table[clip]) return table[clip]
   const n = Number(clip.split('_')[1])
   if (clip.startsWith('num_')) return cantoneseNumber(n)
-  if (clip.startsWith('group_')) return lang === 'zh' ? `第${cantoneseNumber(n)}组` : `第${cantoneseNumber(n)}組`
-  if (clip.startsWith('round_')) return lang === 'zh' ? `第${cantoneseNumber(n)}轮` : `第${cantoneseNumber(n)}輪`
+  if (clip.startsWith('group_')) return `第${cantoneseNumber(n)}${yue ? '組' : '组'}`
+  if (clip.startsWith('round_')) return `第${cantoneseNumber(n)}${yue ? '輪' : '轮'}`
   return ''
 }
 
@@ -192,7 +193,7 @@ export function cueForEvent(ev: EngineEvent, ctx: CueContext): CueItem[] {
     case 'phase.warn': {
       const s = ev.secondsLeft
       const phrase = `rem_${s}`
-      const clips = CLIP_TEXT_YUE[phrase]
+      const clips = (ctx.lang === 'yue' ? CLIP_TEXT_YUE : CLIP_TEXT_ZH)[phrase]
         ? ctx.detailed || s === 5 || s === 10
           ? [phrase]
           : [`num_${s}`, 'unit_second']

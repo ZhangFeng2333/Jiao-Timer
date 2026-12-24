@@ -8,7 +8,7 @@ export interface AudioSettings {
 }
 
 export type VoiceGender = 'female' | 'male'
-export type VoiceLanguage = 'yue' | 'zh'
+export type VoiceLanguage = 'yue' | 'zh' | 'guilin'
 
 export interface ClipManifest {
   voices: Record<string, string[]>
@@ -64,8 +64,9 @@ export class AudioEngine {
     if (this.ctx && this.ctx.state === 'running') void this.preload()
   }
 
-  /** 片段目录名：yue-female / yue-male / zh-female / zh-male */
+  /** 片段目录名：yue-female / yue-male / zh-female / zh-male / guilin-female */
   private voiceKey(): string {
+    if (this.language === 'guilin') return 'guilin-female'
     return this.language + '-' + this.voice
   }
 
@@ -406,7 +407,7 @@ export class AudioEngine {
       const synth = window.speechSynthesis
       if (!synth) return
       const utter = new SpeechSynthesisUtterance(text)
-      utter.lang = 'zh-HK'
+      utter.lang = this.language === 'yue' ? 'zh-HK' : 'zh-CN'
       utter.rate = 1.05
       const voices = synth
         .getVoices()
